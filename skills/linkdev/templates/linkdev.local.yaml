@@ -1,0 +1,15 @@
+# linkdev.local.yaml - machine setup (one copy per user)
+#
+# Lives next to linkdev.yaml. Records only where each repository is on this machine.
+# Paths may be absolute, or relative to the directory this file is in.
+# Machines differ, so this file is not shared; do not commit it when the workspace
+# is under version control.
+#
+# Only locations go here. The operating system, which commands can run, and whether
+# bridge tools are connected are not written in any file: the AI checks the current
+# environment at the start of each session.
+
+paths:
+  contract: ../proto         # the contract source repository
+  server: ../server          # keys match the end names under ends in linkdev.yaml
+  client: ../client

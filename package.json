@@ -1,0 +1,25 @@
+{
+  "name": "linkdev",
+  "version": "0.5.0",
+  "description": "Cross-end development workflow for AI coding tools: develop, review and verify one feature across several ends against a shared contract.",
+  "bin": {
+    "linkdev": "bin/linkdev.js"
+  },
+  "files": [
+    "bin",
+    "skills",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "keywords": [
+    "ai",
+    "skills",
+    "workflow",
+    "cross-end",
+    "contract"
+  ],
+  "license": "UNLICENSED",
+  "private": false
+}

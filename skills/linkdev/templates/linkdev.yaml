@@ -1,0 +1,136 @@
+# linkdev.yaml - project manifest (project facts, shared by everyone)
+#
+# Lives in the workspace root. The workflow itself holds rules only and no project
+# information; which ends a project has, which rules each end follows, how code is
+# generated and how it is verified are written here. Switching projects means
+# rewriting this one file.
+#
+# This file contains no machine paths. Where each repository is on a machine goes
+# into linkdev.local.yaml in the same directory, one copy per user.
+#
+# Conventions
+#   - Paths inside a repository are relative to that repository's root.
+#   - To refer to a repository location use a placeholder: {end-name} is the root of
+#     that end's repository, {contract} is the contract source repository,
+#     {workspace} is the workspace directory. linkdev.local.yaml supplies the real paths.
+#   - A command field takes one of four forms:
+#       "the command"                              the AI can run it in any environment
+#       { run: "the command", needs: "condition" } the AI runs it when the current environment
+#                                                  satisfies the condition; otherwise a person runs it
+#       { manual: "steps for a person" }           only a person can do it
+#       none                                       the project has no such capability; the workflow
+#                                                  falls back and says so in its output
+#     Commands run in the root of the end's repository unless stated otherwise.
+#   - Write unknown for anything not yet known and record it under gaps at the end.
+#   - Never write secrets or passwords here.
+#   - Descriptive values may be written in the project's own language.
+
+version: 1
+
+project:
+  name: ""
+  summary: ""                # one or two sentences: what it is and which ends it has
+  doc_language: en           # language of the documents the workflow produces
+
+# -- Ends -------------------------------------------------------------------
+# Name the ends freely (server / client / admin ...); any number.
+# order sets the implementation order: the side that provides the protocol first,
+# the side that consumes it after.
+order: [server, client]
+
+ends:
+  server:
+    stack: ""                # language and framework, for reading only
+    rules: []                # rule entry files to read before implementing or reviewing, e.g. [AGENTS.md]
+    vcs: git                 # git / svn / none; used to obtain code diffs
+    commands:
+      build: none            # build or static check
+      test: none             # unit and integration tests
+      run: none              # local start
+    logs: ""                 # where runtime logs are, or how to view them
+    verify: []               # verification means in priority order, each with what it covers.
+                             # Start an entry with required: when the means must not be replaced if unavailable,
+                             # and quote the whole entry, e.g. - "required: editor bridge - build, console, in-game checks"
+    readonly_paths: []       # paths the AI must not modify: generated output, config maintained by others
+
+  client:
+    stack: ""
+    rules: []
+    vcs: git
+    commands:
+      build: none
+      test: none
+      run: none
+    logs: ""
+    verify: []
+    readonly_paths: []
+
+# -- Shared contract source -------------------------------------------------
+contract:
+  vcs: git
+  protocol:
+    source: ""               # location and format of protocol source files inside the contract repository
+    conventions: none        # conventions for protocol codes, naming, error codes, or the document that states them
+    generate:                # one generation command per end
+      server: none
+      client: none
+    outputs:                 # where each end's generated output is inside its repository (read-only)
+      server: ""
+      client: ""
+  config:
+    source: ""               # location and format of the config source
+    schema_doc: none         # schema description (tables, fields, types, meaning). Without one the AI can hardly read config
+    ai_editable: false       # whether the AI may change config data. false: the AI states the need, a person fills it in
+    generate:
+      server: none
+      client: none
+    outputs:
+      server: ""
+      client: ""
+  version_stamp: none        # how to check that every end's generated output matches the contract source (command or practice)
+  # Agreements between ends other than protocol and config, such as message formats
+  # between servers, keys and structures in shared storage, HTTP interfaces.
+  # Each entry: name, the ends involved, the document that states the agreement.
+  others: []
+
+# -- Specs ------------------------------------------------------------------
+spec:
+  engine: plain              # openspec / plain
+  root: "{workspace}"        # directory that holds cross-end changes
+  requirement_sources: none  # where requirement documents usually are and how to read them
+
+# -- Integration ------------------------------------------------------------
+integration:
+  start: none                # steps to start the ends and connect them
+  accounts: none             # where test accounts and environments come from
+  state_setup: none          # ways to set up data and state: GM commands, scripts, admin tools
+  protocol_client: none      # a test client that sends and receives protocol messages without the UI
+
+# -- QA ---------------------------------------------------------------------
+qa:
+  automation: none           # the project's own test automation and how to run it
+  case_format: none          # format of automated cases; when present, cases can be converted to it
+  noise:                     # known interference to ignore or clear before running tests
+    known_errors: none       # list of errors known to be ignorable
+    interruptions: none      # popups and the like that interrupt flows, and how to handle them
+  manual_owner: ""           # who executes manual cases
+
+# -- Project-specific definitions -------------------------------------------
+# The workflow ships generic practices for review, test-case generation and QA.
+# Register the location of the project's own definitions here; the workflow applies
+# them on top of the generic practice.
+roles:
+  intake: none
+  testcases: none
+  review_spec: none
+  review_code: none
+  qa: none
+  publish: none              # whether reports are also published somewhere besides the change directory, and how
+
+# -- Gaps -------------------------------------------------------------------
+# Problems found at onboarding that degrade a stage. Four fields each; delete when closed:
+#   gap       what is missing
+#   affects   which stage it affects
+#   solution  the concrete solution
+#   status    resolved / awaiting decision / to implement / deferred, plus the interim practice
+gaps: []
