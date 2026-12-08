@@ -362,6 +362,23 @@ test('on the light path temporary changes are judged at acceptance', () => {
   has(run(change, 'check').out, 'temporary change T-1 is not removed (ledger.md:21), but G10 is ticked');
 });
 
+test('check reads report headers and requires a report behind every closed issue', () => {
+  setUpChange();
+  write(path.join(change, 'ledger.md'), LEDGER.replace('| client | fixed | |', '| client | closed | |'));
+  write(path.join(change, 'review-code.md'), '---\nstage: review-code\nverdict: passed\nround: 2\nindependent: false\nby: the implementing session\n---\n# Code review\n');
+  write(path.join(change, 'acceptance.md'), '---\nstage: accept\nverdict: pass\nround: 1\nindependent: true\nby: a new session\n---\n# Acceptance\n');
+  write(path.join(change, 'qa-report.md'), '# QA report from before headers existed\n');
+  const r = run(change, 'check');
+  has(r.out, 'issue I-1 is closed but names no report under "Closed by"');
+  has(r.out, 'review-code.md has verdict "passed"');
+  has(r.out, 'review-code.md says independent: false (round 2, by the implementing session)');
+  lacks(r.out, 'acceptance.md');
+  lacks(r.out, 'qa-report.md');
+  write(path.join(change, 'ledger.md'), LEDGER.replace('| client | fixed | |', '| client | closed | review-code.md round 2 |'));
+  lacks(run(change, 'check').out, 'names no report');
+  for (const f of ['review-code.md', 'acceptance.md', 'qa-report.md']) fs.rmSync(path.join(change, f));
+});
+
 test('check outside any project fails, and a workspace without changes does not', () => {
   assert(run(TMP, 'check').code === 1, 'expected failure outside a project');
   const empty = path.join(TMP, 'empty');

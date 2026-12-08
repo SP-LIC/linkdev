@@ -317,6 +317,9 @@ const LIVING = ['proposal.md', 'contract.md', 'design.md', 'tasks.md', 'testcase
 const LIVING_DIRS = ['specs', 'testcases'];
 const SKIP_DIRS = ['evidence', 'qa-evidence', 'node_modules', '.git'];
 const TEMP_MARKER = 'LINKDEV-TEMP';
+const REPORTS = ['intake.md', 'review-spec.md', 'review-code.md', 'qa-report.md', 'acceptance.md'];
+const STAGES = ['intake', 'review-spec', 'review-code', 'qa', 'accept'];
+const VERDICTS = ['pass', 'conditional', 'fail'];
 
 /** Repository locations from the machine setup file: the entries under "paths:". */
 function readLocalPaths(ws) {
@@ -479,6 +482,19 @@ function listFiles(dir, exts, out) {
     }
   }
   return out;
+}
+
+/** Reads the front-matter header of a report. Returns null when the file has none. */
+function parseHeader(file) {
+  const lines = readLines(file);
+  if (lines[0].trim() !== '---') return null;
+  const header = {};
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === '---') return header;
+    const m = /^([A-Za-z_-]+):\s*(.*)$/.exec(lines[i]);
+    if (m) header[m[1]] = m[2].trim();
+  }
+  return null; // never closed
 }
 
 function cells(line) {
@@ -669,6 +685,10 @@ function checkChange(dir, scans) {
         const text = 'blocking issue ' + issue.id + ' is open';
         if (ticked('G11')) problems.push(text + ', but G11 is ticked'); else notes.push(text);
       }
+      if (issue.status.startsWith('closed') && isPlaceholder(issue.cells[7])) {
+        problems.push('issue ' + issue.id + ' is closed but names no report under "Closed by" (ledger.md:' + issue.line +
+          '); only a re-verification in another context closes an issue');
+      }
     }
 
     // 5. open questions
@@ -729,7 +749,26 @@ function checkChange(dir, scans) {
     }
   }
 
-  // 8. JSON
+  // 8. report headers
+  for (const report of REPORTS) {
+    const file = path.join(dir, report);
+    if (!isFile(file)) continue;
+    const header = parseHeader(file);
+    if (!header) continue; // a report from before headers existed
+    const value = (key) => (header[key] || '').toLowerCase();
+    if (!isPlaceholder(header.stage) && !STAGES.includes(value('stage'))) {
+      problems.push(report + ' has stage "' + header.stage + '" in its header; write one of: ' + STAGES.join(', '));
+    }
+    if (!isPlaceholder(header.verdict) && !VERDICTS.includes(value('verdict'))) {
+      problems.push(report + ' has verdict "' + header.verdict + '" in its header; write one of: ' + VERDICTS.join(', '));
+    }
+    if (value('independent') === 'false') {
+      notes.push(report + ' says independent: false (round ' + (header.round || '?') + ', by ' + (header.by || '?') +
+        '): its verdict was not reached in a fresh context');
+    }
+  }
+
+  // 9. JSON
   checkJson(dir, problems);
 
   console.log(name + ': ' + (problems.length ? problems.length + ' problem(s)' : 'no problems'));

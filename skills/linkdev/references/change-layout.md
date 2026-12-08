@@ -58,7 +58,7 @@ Review and QA reports begin with a header so that any tool can read the latest v
 
 ```
 ---
-stage: intake | review-spec | review-code | qa
+stage: intake | review-spec | review-code | qa | accept
 verdict: pass | conditional | fail
 round: 1
 independent: true | false
@@ -85,6 +85,8 @@ Run `linkdev check <change-directory>` after any amendment, before a review or a
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the repositories;
 - JSON blocks that do not parse;
 - fixed values in the ledger written in another language or misspelled;
+- issues marked closed that name no report under "Closed by";
+- reports whose header says `independent: false`, and report headers with an unknown `stage` or `verdict`;
 - open questions.
 
 The marker search reads only files that are changed, untracked, in commits not yet pushed, or listed in the ledger. Before a code review or acceptance starts and before archive, run `linkdev check --full <change-directory>`: it searches every file of every repository, so it also finds a marker that was committed and pushed without a ledger entry. It takes longer on a large repository. Where even the default is slow because the working tree is on a shared or network file system, `linkdev check --listed` skips changed and untracked files for a quick check between gates; it does not replace the `--full` run.

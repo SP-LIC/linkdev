@@ -21,6 +21,7 @@ Light path: code review and the acceptance checklist in one pass. The header des
 - Code reviewed: <the diff of each end and of the contract source>
 - Environment and accounts used:
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
+- Fallback used: <none | which means was unavailable and why; what the fallback checked and each result; what was therefore not verified. The checks it left out are under "Checks not executed here">
 - Not covered, and why:
 
 ### Verdict

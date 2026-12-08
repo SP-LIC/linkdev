@@ -23,6 +23,8 @@ One row per task tagged `[G8]`.
 
 <one by one: what was used and what it covered. For a means the manifest lists but that was not used, say why>
 
+Fallback used: <none | which means was unavailable and why, on which date; what the fallback checked and each result. What it could not verify goes under "Not verified">
+
 ## Not verified
 
 <what was not verified, and the ledger entry that covers it: W-n, local: name, or an open Q-n>

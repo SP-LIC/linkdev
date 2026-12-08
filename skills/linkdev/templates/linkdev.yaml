@@ -54,6 +54,10 @@ ends:
     verify: []               # verification means in priority order, each with what it covers.
                              # Start an entry with required: when the means must not be replaced if unavailable,
                              # and quote the whole entry, e.g. - "required: editor bridge - build, console, in-game checks"
+                             # Start an entry with fallback: when the owner agreed it stands in for the entry before it
+                             # whenever that one is unavailable; say what it checks. The stage then continues without
+                             # asking and states the substitution in its report,
+                             # e.g. - "fallback: text search for forbidden calls, plus a command-line build where possible"
     readonly_paths: []       # paths the AI must not modify: generated output, config maintained by others
     commit: none             # commit conventions of this repository: message format, hooks, what must go in together
 

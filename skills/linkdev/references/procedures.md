@@ -11,13 +11,28 @@ Handle each command in the manifest by its form:
 | Form | Handling |
 |---|---|
 | A plain command | Run it and check the result |
-| `run` with `needs` | If the environment satisfies `needs`, run it. If not, and `unavailable` holds the owner's decision for it, follow that decision without asking. Otherwise hand the command to the owner as written, wait for the result, then check the output |
+| `run` with `needs` | If the environment satisfies `needs`, run it. If not, and `unavailable` holds the owner's decision for it or the end's `verify` has a `fallback:` entry for the missing means, follow that without asking. Otherwise hand the command to the owner as written, wait for the result, then check the output |
 | `manual` | Give the owner the steps as written, wait for them to confirm, then check the output |
 | `none` | Follow the fallback and state in the output what was not verified |
 
 Replace `{end-name}`, `{contract}` and `{workspace}` with the paths from `linkdev.local.yaml`. When handing a command to the owner, write paths the way their system writes them. When unsure whether the environment satisfies `needs`, probe with a command that has no side effects. Do not guess, and do not force a command to run where it cannot.
 
 The same applies to `linkdev check`: if the command is not available where the AI runs, hand it to the owner and work from the output they return. Do not replace it with reading the files by eye.
+
+## Substituted verification means
+
+Each end's `verify` lists its means in priority order. An entry may carry one of two prefixes:
+
+- `required:` the means must not be replaced. If it is unavailable, stop and tell the owner.
+- `fallback:` the owner has already agreed that this entry stands in when the entry before it is unavailable. Use it and continue without asking. The same holds for a command whose `needs` names that unavailable means.
+
+A stage that used a fallback writes into its output, under the heading or line the template has for it:
+
+- which means was unavailable, why (not connected, program not open, tool group not enabled), at which stage and on which date;
+- what the fallback actually checked: what was searched or which command was run, and each result;
+- what was therefore not verified, item by item.
+
+A fallback proves only what it actually checked. A verification task, case or check that needs the unavailable means stays unticked or is recorded as not executed, is listed among what the report did not cover, and is run when the means is available again. It is never recorded as passed.
 
 ## Verification without changing code
 

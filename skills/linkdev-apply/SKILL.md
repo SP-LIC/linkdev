@@ -13,7 +13,7 @@ On the light path (`Path: light` in `gates.md`) the contract is the contract sec
 
 ## Preconditions
 
-G4 and G5 are ticked in `gates.md`. If not, stop and tell the owner which step is missing. Do not change any end's code or the contract source early on the grounds of "getting a head start".
+Every gate that comes before this stage on the change's path is ticked in `gates.md`: G4 and G5 on the full path, G5 on the light path. If not, stop and tell the owner which step is missing. Do not change any end's code or the contract source early on the grounds of "getting a head start".
 
 Read the ledger: the decisions, and the waivers and deferrals that already apply. Read `unavailable` in `linkdev.local.yaml`. What they settle is not asked again.
 
@@ -47,7 +47,7 @@ Go end by end in the manifest's `order`. For each end:
 4. Do the end's verification tasks, choosing means by the priority in the end's `verify`:
    - The side that provides the protocol: if a protocol test client exists, send a request for every new message, covering the normal path and each error code. If not, verify with the end's tests or logs.
    - The consuming side: verify the data flow and UI state with the means available to that end.
-   - A verification means marked `required:` must actually be used. If it is unavailable, stop and tell the owner.
+   - A verification means marked `required:` must actually be used. If it is unavailable, stop and tell the owner. When a means is unavailable and the entry after it is marked `fallback:`, use that one and record the substitution; see "Substituted verification means" in `procedures.md`.
    - To reach states and paths, follow "Verification without changing code" in `procedures.md`: the project's own means first, then reading and writing state at runtime, and a temporary code change only as the last resort, marked `LINKDEV-TEMP` and recorded as `T-n`.
 
 ## 3. Integration (G8)

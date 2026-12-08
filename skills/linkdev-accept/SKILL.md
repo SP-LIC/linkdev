@@ -36,7 +36,7 @@ Work through the code review table of the report:
 1. **Scope of this round.** From the checklist in the proposal and the ledger, list which checks run here and which are covered by a waiver, a deferral or a `local:` entry. If checks cannot run here and nothing covers them, put one question to the owner before starting.
 2. **Accounts and state.** Work out what the round consumes and ask the owner once for everything needed.
 3. **Prepare the environment** as the manifest's `integration` describes; handle noise as `qa.noise` says.
-4. **Run the checks**, P0 first. Reach states and paths as "Verification without changing code" in `../linkdev/references/procedures.md` says, reusing scripts in `tools/` of the workspace. A means marked `required:` must be used; if it is unavailable, stop and tell the owner.
+4. **Run the checks**, P0 first. Reach states and paths as "Verification without changing code" in `../linkdev/references/procedures.md` says, reusing scripts in `tools/` of the workspace. A means marked `required:` must be used; if it is unavailable, stop and tell the owner. If a means is unavailable and the entry after it is marked `fallback:`, follow "Substituted verification means" in `procedures.md`: a check that needs the running program is listed under "Checks not executed here", never recorded as passed.
 5. **Record results** with evidence. Without evidence a check is not recorded as passed.
 
 ## Verdict

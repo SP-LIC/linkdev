@@ -14,7 +14,7 @@ Every stage follows these. Stage skills describe only what is specific to that s
 6. **State lives in files.** Progress is `gates.md` and `tasks.md`; questions, decisions, waivers and issues are `ledger.md`. Do not rely on session memory or a conversation summary.
 7. **Review is separate from implementation.** Reviews, QA and acceptance run in a context that did not produce the work, and never edit what they review.
 8. **Human gates cannot be skipped.** No reply does not mean approval.
-9. **Decide once.** A check that cannot be done is put to the owner once, recorded as a waiver or deferral, and cited afterwards; no later stage raises it again. A verification means the manifest marks `required:` is the exception: if it is unavailable, stop.
+9. **Decide once.** A check that cannot be done is put to the owner once, recorded as a waiver or deferral, and cited afterwards; no later stage raises it again. A verification means the manifest marks `required:` is the exception: if it is unavailable, stop. A means with a `fallback:` entry after it is already decided: use the fallback and state it in the report, as `procedures.md` says.
 10. **Minimal scope.** Record problems found outside the change; do not fix them in passing.
 11. **Design changes flow back.** The contract changes only through the owner's decision; see `procedures.md`.
 12. **Describe capabilities, not tools.** Write "read the file", "run the command", never a call only one AI tool has.

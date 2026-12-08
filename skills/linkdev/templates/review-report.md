@@ -20,6 +20,7 @@ The header describes the latest round. Add a new "Round" section for each round;
 - Kind of round: <full | re-verification | amendment D-n | review of a fix for I-n>
 - Reviewed: <files, or the range of the code diff>
 - Checked against: <specs, contract, each end's rule files>
+- Fallback used: <none | which verification means was unavailable and why; what the fallback checked and each result; what was therefore not verified>
 - Not covered, and why:
 
 ### Verdict

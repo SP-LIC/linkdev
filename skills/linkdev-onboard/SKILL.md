@@ -32,7 +32,7 @@ Read `../linkdev/references/principles.md` and "Environment and commands" in `..
 2. **Explore each end.** Record for each:
    - Rule entry points: files in the root or subdirectories written for people or for AI, such as `AGENTS.md`, contribution guides, coding standards, review criteria.
    - Stack; how it is built or statically checked; how it is tested; how it is started locally; where its logs are.
-   - Verification means and what each covers, in priority order. Mark a means the owner insists on with the prefix `required:`.
+   - Verification means and what each covers, in priority order. Mark a means the owner insists on with the prefix `required:`. When the owner agrees that another means may stand in for one that is unavailable, list it right after that one with the prefix `fallback:` and say what it checks.
    - Paths the AI must not modify: generated output, config maintained by others.
    - Commit conventions: message format, hooks, what must go into a commit together.
 3. **Explore the shared contract source.**

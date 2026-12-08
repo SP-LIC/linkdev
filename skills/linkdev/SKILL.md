@@ -42,7 +42,7 @@ When a change starts, choose by the conditions in `references/light-path.md`, te
    - if neither exists, the project is not onboarded: go to `linkdev-onboard`.
    Read `linkdev.yaml` there. `{workspace}` in the manifest means this directory. If the workspace has an `AGENTS.md`, read it too: it holds the project's own conventions for this workflow.
 3. Read `linkdev.local.yaml` in the workspace: where each repository is on this machine, and what this machine cannot do. If the file is missing, or a path in it does not exist here, follow the "Machine setup" section of `linkdev-onboard`, then continue.
-4. Check the current environment as described under "Environment and commands" in `references/procedures.md`. If a verification means marked `required:` is not connected, tell the owner now rather than when it is first needed.
+4. Check the current environment as described under "Environment and commands" in `references/procedures.md`. If a verification means marked `required:` is not connected, tell the owner now rather than when it is first needed. If a means that has a `fallback:` entry is not connected, say that the fallback will be used and what it will leave unverified.
 5. If the owner named a change, read the "Now" block and checklist of its `gates.md` and the open questions at the top of its `ledger.md`. If not, list the changes in progress under `changes/` in `spec.root` and let the owner choose; if there are none, start from intake or proposal.
 6. Tell the owner the current stage, the verdict of the previous gate, the open questions, and what comes next.
 
@@ -73,6 +73,7 @@ This session, the one the owner talks to, is the entry session. It alone starts 
 - For a fresh stage it either tells the owner to start a new session for that stage, or starts one stage session or sub-agent itself if the tool allows. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
 - A stage session never starts another one. If a review finds issues, they come back here to be fixed; if QA finds a defect, the fix is made here and re-verified as "Fixing and re-verifying" in `references/procedures.md` says.
 - Questions a stage raised are in the ledger. Put them to the owner together, and record each answer as a decision.
+- When reporting a stage's verdict to the owner, never give the verdict alone. Read the report header and say with it: every entry under `waived`, with what that entry leaves unchecked and who will do it when; whether `independent` is `false`; and whether a fallback verification means was used and what it left unverified. A `pass` reached over waivers and deferrals is reported as exactly that.
 
 ## Going back
 

@@ -21,6 +21,7 @@ The header describes the latest round. Add a new "Round" section for each round;
 - Environment and accounts used: <which account for which cases>
 - Noise handled: <known errors ignored, popups closed, and so on>
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
+- Fallback used: <none | which means was unavailable and why; what the fallback checked and each result; what was therefore not verified. The cases it left out are under "Cases not executed here">
 
 ### Verdict
 

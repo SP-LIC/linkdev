@@ -15,7 +15,7 @@ If the change has no `gates.md` yet, choose the path by the conditions in `../li
 
 ## Preconditions
 
-- G1 is ticked.
+- Every gate that comes before this stage on the change's path is ticked: G1 on the full path. The light path has no gate before the proposal.
 - Check `changes/` under `spec.root` for a related change in progress. If there is one, continue it; do not create another.
 
 ## Steps
