@@ -17,7 +17,9 @@ Handle each command in the manifest by its form:
 
 Replace `{end-name}`, `{contract}` and `{workspace}` with the paths from `linkdev.local.yaml`. When handing a command to the owner, write paths the way their system writes them. When unsure whether the environment satisfies `needs`, probe with a command that has no side effects. Do not guess, and do not force a command to run where it cannot.
 
-The same applies to `linkdev check`: if the command is not available where the AI runs, hand it to the owner and work from the output they return. Do not replace it with reading the files by eye.
+Do not assume how many machines there are: one person has a single machine, another works only inside a virtual machine, a third uses two environments side by side. Look for a place to run a command in this order: where the AI runs, if the command can run there; another environment the AI can operate, if the command cannot run here or is clearly too slow here; the owner, only when neither works. What this machine does is recorded in `linkdev.local.yaml`.
+
+The same applies to `linkdev check`: if neither the AI's environment nor another one it can operate has the command, hand it to the owner and work from the output they return. Do not replace it with reading the files by eye.
 
 ## Substituted verification means
 
@@ -54,7 +56,7 @@ Scripts for runtime verification that will be useful again go into `tools/` in t
 | Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; failed checks plus all P0 |
 | The contract is amended after G5 | The entry session | A fresh context | The amended parts and everything that consumes them |
 
-The fixer marks an issue `fixed`; only the re-verification marks it `closed`. If a reviewing session fixed something itself, record that as a decision of type deviation and have another context re-verify it.
+The fixer marks an issue `fixed` and writes itself under "Fixed by", in the same words it would put in the `by` field of a report header. Only the re-verification marks it `closed`, naming its report file and round under "Closed by". If a reviewing session fixed something itself, it too writes itself under "Fixed by", records that as a decision of type deviation, and another context re-verifies it. `linkdev check` compares "Fixed by" with the `by` of the report named under "Closed by" and reports an issue that was fixed and re-verified by the same one.
 
 ## Changing the contract after confirmation
 

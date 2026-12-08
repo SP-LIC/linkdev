@@ -1,5 +1,7 @@
 # linkdev: cross-end development workflow
 
+English | [简体中文](README.zh-CN.md)
+
 A workflow that lets an AI develop, review and verify one feature across several ends (for example client and server) against a single contract. It is independent of any project, language or AI tool.
 
 ## Design
@@ -20,9 +22,11 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 
 **Clear sessions.** Only the session the owner talks to starts a stage. Reviews and QA run in a fresh context, never fix what they review, and never start another stage.
 
-**The environment is not fixed.** On the same project one person works on Windows, another on Linux or inside a virtual machine. Commands that depend on a particular environment state their condition in the manifest; the AI runs them when the condition holds and hands them to a person when it does not. What a machine lacks is recorded once in its `linkdev.local.yaml`.
+**The environment is not fixed.** On the same project one person works on Windows, another on Linux or inside a virtual machine. Commands that depend on a particular environment state their condition in the manifest; the AI runs them where it is when the condition holds, in another environment it can operate when it does not, and hands them to a person only when neither works. Nothing assumes how many machines there are. What a machine lacks is recorded once in its `linkdev.local.yaml`.
 
 **Tool-independent.** Skills are plain Markdown with only the `name` and `description` header fields and rely on no tool-specific mechanism. All progress is recorded in files, so the work can continue after switching tools or people.
+
+**A fallback is stated, never silent.** Each end lists its verification means in priority order. One marked `required:` stops the work when it is unavailable; one marked `fallback:` stands in for the entry before it, and the report then says what was unavailable, what the fallback checked, and what was left unverified. A check that needs the missing means is recorded as not executed, never as passed.
 
 **Language.** The skills are written in English. Documents the workflow produces are written in the language set by `project.doc_language` in the manifest.
 
@@ -119,6 +123,8 @@ It reads the change's files and reports, with file and line:
 - gates ticked while tasks under their tag are unticked and not covered by a waiver;
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the code of the repositories;
 - fixed values in the ledger written in another language or misspelled;
+- issues marked closed that name no report, and issues fixed and re-verified by the same one ("Fixed by" equals the `by` of the report that closed them);
+- report headers with an unknown `stage` or `verdict`, and, as a note, reports that say `independent: false`;
 - JSON blocks and files that do not parse;
 - open questions and issues awaiting re-verification, as notes.
 
@@ -188,4 +194,4 @@ When a project already has its own review criteria, test-case generation rules o
 
 ## Changing the workflow
 
-Edit the files in this repository, run `npm test`, and raise `version` in `package.json`. Users update their clone (or reinstall the command) and run `linkdev update` in each directory where the skills are installed. Do not edit the installed copies: `linkdev update` overwrites them.
+Edit the files in this repository, run `npm test`, and raise `version` in `package.json`. Keep `README.md` and `README.zh-CN.md` saying the same thing. Users update their clone (or reinstall the command) and run `linkdev update` in each directory where the skills are installed. Do not edit the installed copies: `linkdev update` overwrites them.

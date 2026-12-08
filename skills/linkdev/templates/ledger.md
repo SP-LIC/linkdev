@@ -28,11 +28,11 @@ Kind: waiver (skipped for this change) or deferral (postponed; name who does it 
 
 ## Issues
 
-Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted.
+Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted. "Fixed by" is filled by whoever made the fix, worded exactly as the `by` field that session writes in report headers; "Closed by" names the report file and round that re-verified it.
 
-| ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by |
-|---|---|---|---|---|---|---|---|
-| I-1 | blocking / high / medium / low | <stage, round> | | <file and line, section, or case ID> | <which end, the contract, the cases> | | <report and round that re-verified it> |
+| ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by | Fixed by |
+|---|---|---|---|---|---|---|---|---|
+| I-1 | blocking / high / medium / low | <stage, round> | | <file and line, section, or case ID> | <which end, the contract, the cases> | | <report file and round that re-verified it> | <who made the fix> |
 
 ## Temporary changes
 

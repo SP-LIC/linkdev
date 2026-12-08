@@ -48,5 +48,5 @@ If the change has no `gates.md` yet, choose the path by the conditions in `../li
 
 ## Changing the proposal
 
-- **Fixing review findings**: this session, as the author, makes the fixes. Mark each issue fixed in the ledger; a fresh context re-verifies. The reviewer does not edit the proposal.
+- **Fixing review findings**: this session, as the author, makes the fixes. Mark each issue fixed in the ledger and write this session under "Fixed by"; a fresh context re-verifies. The reviewer does not edit the proposal.
 - **After G5**: follow "Changing the contract after confirmation" in `../linkdev/references/procedures.md`. The decision is written once, in the ledger; update only the places that state the replaced behavior, and run `linkdev check` to find leftovers.

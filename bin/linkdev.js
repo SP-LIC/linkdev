@@ -497,6 +497,11 @@ function parseHeader(file) {
   return null; // never closed
 }
 
+function sameWords(a, b) {
+  const norm = (s) => s.toLowerCase().replace(/[\s`"'“”‘’.,;，。；]+/g, ' ').trim();
+  return norm(a) === norm(b);
+}
+
 function cells(line) {
   const t = line.trim();
   if (!t.startsWith('|')) return null;
@@ -688,6 +693,22 @@ function checkChange(dir, scans) {
       if (issue.status.startsWith('closed') && isPlaceholder(issue.cells[7])) {
         problems.push('issue ' + issue.id + ' is closed but names no report under "Closed by" (ledger.md:' + issue.line +
           '); only a re-verification in another context closes an issue');
+      }
+      // "Fixed by" is the ninth column; a ledger from before it existed has eight and is left alone.
+      if (issue.cells.length < 9 || !/^(fixed|closed)/.test(issue.status)) continue;
+      const fixer = issue.cells[8];
+      if (isPlaceholder(fixer)) {
+        notes.push('issue ' + issue.id + ' is ' + issue.status.split(/\s/)[0] + ' but names nobody under "Fixed by" (ledger.md:' + issue.line + ')');
+        continue;
+      }
+      if (!issue.status.startsWith('closed')) continue;
+      for (const report of REPORTS) {
+        if (!(issue.cells[7] || '').includes(report) || !isFile(path.join(dir, report))) continue;
+        const header = parseHeader(path.join(dir, report));
+        if (header && !isPlaceholder(header.by) && sameWords(header.by, fixer)) {
+          problems.push('issue ' + issue.id + ' was fixed by "' + fixer + '" and closed by ' + report +
+            ', whose header names the same one under by; a fix is re-verified in another context');
+        }
       }
     }
 

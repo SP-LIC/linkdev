@@ -85,7 +85,7 @@ Run `linkdev check <change-directory>` after any amendment, before a review or a
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the repositories;
 - JSON blocks that do not parse;
 - fixed values in the ledger written in another language or misspelled;
-- issues marked closed that name no report under "Closed by";
+- issues marked closed that name no report under "Closed by", issues fixed or closed that name nobody under "Fixed by", and issues whose "Fixed by" equals the `by` of the report that closed them;
 - reports whose header says `independent: false`, and report headers with an unknown `stage` or `verdict`;
 - open questions.
 

@@ -1,6 +1,6 @@
 {
   "name": "linkdev",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Cross-end development workflow for AI coding tools: develop, review and verify one feature across several ends against a shared contract.",
   "bin": {
     "linkdev": "bin/linkdev.js"
@@ -8,7 +8,8 @@
   "files": [
     "bin",
     "skills",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md"
   ],
   "engines": {
     "node": ">=16"

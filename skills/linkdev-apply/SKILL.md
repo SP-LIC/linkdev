@@ -64,7 +64,7 @@ Integration shows only that the flows run. It does not replace QA.
 
 Issues from code review, defects from QA, and issues from acceptance on the light path come back to this session. The table "Fixing and re-verifying" in `procedures.md` says who re-verifies what.
 
-1. Fix the issue. Mark it fixed in the ledger, with the files changed. Do not close it yourself.
+1. Fix the issue. Mark it fixed in the ledger, with the files changed, and write this session under "Fixed by". Do not close it yourself.
 2. A fix after code review is re-verified by a fresh context, limited to the issues and the diff of the fix.
 3. A fix after QA is first reviewed as a diff by a fresh context, then covered by QA regression.
 4. This session does not start those stages in a chain. Report to the owner what is fixed and which stage must run next, or start that one stage if the tool allows and wait for it.

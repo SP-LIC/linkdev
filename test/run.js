@@ -376,6 +376,16 @@ test('check reads report headers and requires a report behind every closed issue
   lacks(r.out, 'qa-report.md');
   write(path.join(change, 'ledger.md'), LEDGER.replace('| client | fixed | |', '| client | closed | review-code.md round 2 |'));
   lacks(run(change, 'check').out, 'names no report');
+  lacks(run(change, 'check').out, 'Fixed by'); // a ledger without the column is left alone
+  const withFixer = (status, closedBy, fixer) => LEDGER
+    .replace('| Status | Closed by |', '| Status | Closed by | Fixed by |').replace('|---|---|---|---|---|---|---|---|', '|---|---|---|---|---|---|---|---|---|')
+    .replace('| client | fixed | |', '| client | ' + status + ' | ' + closedBy + ' | ' + fixer + ' |');
+  write(path.join(change, 'ledger.md'), withFixer('closed', 'review-code.md round 2', 'The implementing session.'));
+  has(run(change, 'check').out, 'issue I-1 was fixed by "The implementing session." and closed by review-code.md');
+  write(path.join(change, 'ledger.md'), withFixer('closed', 'review-code.md round 2', 'entry session'));
+  lacks(run(change, 'check').out, 'issue I-1 was fixed by');
+  write(path.join(change, 'ledger.md'), withFixer('fixed', '', ''));
+  has(run(change, 'check').out, 'issue I-1 is fixed but names nobody under "Fixed by"');
   for (const f of ['review-code.md', 'acceptance.md', 'qa-report.md']) fs.rmSync(path.join(change, f));
 });
 
