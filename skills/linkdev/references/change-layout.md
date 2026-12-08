@@ -19,7 +19,7 @@ Each cross-end feature has one change directory at `changes/<change-name>/` unde
 | `integration.md` | Integration record | Implementation |
 | `review-code.md` | Code review report, one section per round | Code review |
 | `qa-report.md` | QA report, one section per round | QA |
-| `evidence/` | Screenshots, logs and command output cited by reports | Integration, QA |
+| `evidence/` | Screenshots, logs and command output cited by reports. Screenshots and other binary files are never committed and are deleted at archive, so the report says in words what each one showed | Integration, QA |
 
 This is the full path. The light path uses fewer files: `gates.md`, `ledger.md`, one `proposal.md` that holds the contract and the acceptance checklist, `tasks.md`, `acceptance.md` and `evidence/`; see `light-path.md`.
 

@@ -33,7 +33,7 @@ G9 is ticked. Round 1 needs a new session; regression rounds may use a sub-agent
    - Automatic: run the manifest's test command, the protocol test client, or the project's own automation.
    - Semi-automatic: prepare preconditions, operate and observe the running program with the means registered under each end's `verify` and `integration.runtime_inspection`, and judge together with every end's logs. If a means marked `required:` is unavailable, stop and tell the owner; do not substitute another means.
    - Manual: do not execute. List the case under "Cases not executed here" for `qa.manual_owner`.
-4. **Record results.** One row per executed case: passed, failed, cannot execute. Passed and failed both need evidence: command output, a log excerpt, or a file in `evidence/`. Without evidence a case is not recorded as passed.
+4. **Record results.** One row per executed case: passed, failed, cannot execute. Passed and failed both need evidence: command output, a log excerpt, or a file in `evidence/`. Without evidence a case is not recorded as passed. When the evidence is a screenshot, also write in the row what it shows: screenshots are deleted at archive and the row must still stand without them.
 5. **Record defects.** Search the ledger first. One issue per failure: case ID, what happened, what was expected, evidence, the suspected owner (which end, the contract, or the case itself), severity. A failed P0 case is of blocking severity.
    - If the case itself is wrong, set the owner to the cases; it is fixed in `linkdev-testcases`, not here.
    - If the spec is unclear, set the owner to the contract and raise a question.

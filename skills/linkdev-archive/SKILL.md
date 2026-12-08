@@ -1,6 +1,6 @@
 ---
 name: linkdev-archive
-description: Archive a finished cross-end change - check every gate and the ledger, confirm delivery, carry open deferrals forward, merge the specs into the permanent documents once the owner approves, and record manifest gaps and process problems found along the way. Use when QA has passed and a cross-end feature is being wrapped up.
+description: Archive a finished cross-end change - check every gate and the ledger, confirm delivery, carry open deferrals forward, delete the evidence screenshots and merge the specs into the permanent documents once the owner approves, and record manifest gaps and process problems found along the way. Use when QA has passed and a cross-end feature is being wrapped up.
 ---
 
 # Archive (gate G11)
@@ -21,15 +21,17 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/change-lay
    Commit only when the owner asks, following each end's `commit` conventions.
 3. **Carry deferrals forward.** Every deferral still open is copied to `deferred.md` in `spec.root`: what remains to be done, for which change, who does it and when. A deferred check is not finished work; say so in the summary.
 4. **Summarize and ask for approval.** List for the owner: what was implemented, how the contract changed including amendments, what was waived, what is deferred and to whom, remaining medium and low issues. When the owner explicitly approves, write the confirmer and the date on the G11 line.
-5. **Archive the specs.**
+5. **Clean up the evidence files.** Delete the screenshots, recordings and other binary files in `evidence/` (in an older change the directory may have another name, such as `qa-evidence/`). They were working material for the reports and are not kept or committed. First make sure each report row that cites such a file also says in words what the file showed; add the missing words from the file before deleting it. Leave the file names in the reports as they are, and keep text evidence such as log excerpts and command output. Tell the owner how many files were deleted.
+6. **Archive the specs.**
    - `openspec` engine: use its own archive skill or command.
    - `plain`: merge the content of `specs/` into `specs/` under `spec.root`, then move the change directory to `archive/<date>-<change-name>/` under `spec.root`.
-6. **Check contract documents.** The contract source itself is the final authority on the contract. If the project also keeps protocol or config documentation, confirm it was updated with this change; tell the owner about anything that was not.
-7. **Update the manifest.** Whatever this change had to find out for itself belongs in the manifest for the next one: a GM command, a way to reset state, a runtime verification script, a capability this machine lacks, a closed gap. Update `linkdev.yaml` or `linkdev.local.yaml` and tell the owner what changed.
-8. **Record process problems.** Collect, as a few suggestions, the places where the workflow itself worked poorly in this change and give them to the owner to feed back into the workflow. Do not edit the installed skill copies: `linkdev update` overwrites them.
+7. **Check contract documents.** The contract source itself is the final authority on the contract. If the project also keeps protocol or config documentation, confirm it was updated with this change; tell the owner about anything that was not.
+8. **Update the manifest.** Whatever this change had to find out for itself belongs in the manifest for the next one: a GM command, a way to reset state, a runtime verification script, a capability this machine lacks, a closed gap. Update `linkdev.yaml` or `linkdev.local.yaml` and tell the owner what changed.
+9. **Record process problems.** Collect, as a few suggestions, the places where the workflow itself worked poorly in this change and give them to the owner to feed back into the workflow. Do not edit the installed skill copies: `linkdev update` overwrites them.
 
 ## Do not
 
 - Archive while gates are incomplete or the ledger has open questions.
 - Archive without the owner's explicit approval.
 - Commit without being asked.
+- Commit screenshots or other binary evidence files, or leave them in the archived change.
