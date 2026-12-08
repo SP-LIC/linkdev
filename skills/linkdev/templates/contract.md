@@ -1,6 +1,6 @@
-# Contract delta - <change-name>
+# Contract - <change-name>
 
-This file is the only agreement between the ends. Every end's design and implementation follow it; cross-end behavior it does not state is undefined.
+This file is the only agreement between the ends. Every end's design and implementation follow it; cross-end behavior it does not state is undefined. After the owner confirms it, it changes only through a decision in `ledger.md`; the amended place cites the decision ID.
 
 ## 1. Protocol messages
 
@@ -39,11 +39,13 @@ Numbered steps for one complete interaction: the order of request, response and 
 - After a request times out or fails:
 - How state is restored after a reconnect:
 
-## 6. Config structure
+## 6. Config
 
-| Table | Field | Type | Meaning | Filled in by | Read by |
-|---|---|---|---|---|---|
-| | | | | | |
+Every config field this change reads or adds. The meaning and format of a field come from the owner, shown by a real sample value, never from the proposal's own reading. "Precedent" is an existing field of the same kind in the project: where it is filled in and how the code loads it.
+
+| Table | Field | Type | Meaning | Real sample value (from the owner) | Precedent: existing field, and how it is loaded (file and line) | Filled in by | Read by |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
 
 ## 7. Other agreements
 
@@ -53,8 +55,10 @@ Cross-end agreements other than protocol and config that this change touches: me
 
 How an older build of an end behaves when it meets this change; whether the ends must be released together.
 
-## 9. Open questions
+## 9. Open questions and amendments
 
-| ID | Question | Who answers | Blocking |
-|---|---|---|---|
-| | | | |
+Questions are `Q-n` in the ledger; list the open ones that concern the contract. Amendments made after confirmation are `D-n` in the ledger; list them with the section they changed.
+
+| Ledger ID | Section | Status |
+|---|---|---|
+| | | |

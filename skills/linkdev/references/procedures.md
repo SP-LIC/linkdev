@@ -1,0 +1,55 @@
+# Procedures
+
+Read the section a stage skill points to; the others are not needed for that stage.
+
+## Environment and commands
+
+The environment is not fixed: on the same project one person works on Windows, another on Linux or inside a virtual machine. At the start of a session that runs commands, check which operating system this is, whether every path in `linkdev.local.yaml` is reachable, what it lists under `unavailable`, and whether each verification means marked `required:` is connected.
+
+Handle each command in the manifest by its form:
+
+| Form | Handling |
+|---|---|
+| A plain command | Run it and check the result |
+| `run` with `needs` | If the environment satisfies `needs`, run it. If not, and `unavailable` holds the owner's decision for it, follow that decision without asking. Otherwise hand the command to the owner as written, wait for the result, then check the output |
+| `manual` | Give the owner the steps as written, wait for them to confirm, then check the output |
+| `none` | Follow the fallback and state in the output what was not verified |
+
+Replace `{end-name}`, `{contract}` and `{workspace}` with the paths from `linkdev.local.yaml`. When handing a command to the owner, write paths the way their system writes them. When unsure whether the environment satisfies `needs`, probe with a command that has no side effects. Do not guess, and do not force a command to run where it cannot.
+
+The same applies to `linkdev check`: if the command is not available where the AI runs, hand it to the owner and work from the output they return. Do not replace it with reading the files by eye.
+
+## Verification without changing code
+
+To reach a state or trigger a path during self-test, integration, QA or acceptance, prefer in this order:
+
+1. The project's own means in the manifest: `state_setup`, `gm_commands`, `state_reset`, `fault_injection`.
+2. Reading and writing state and dispatching events in the running program through `integration.runtime_inspection`. No source file changes.
+3. A temporary code change, only when 1 and 2 cannot do it. Put a comment containing `LINKDEV-TEMP` on every changed line, record it as `T-n` with the files, and remove it before code review (before acceptance on the light path). One still present then is a blocking issue.
+
+Scripts for runtime verification that will be useful again go into `tools/` in the workspace and are registered in the manifest, not into a temporary directory.
+
+## Fixing and re-verifying
+
+| Situation | Who fixes | Who re-verifies | Scope |
+|---|---|---|---|
+| Proposal review finds issues | The proposal author (entry session) | A fresh context other than the fixer | The issues raised, and every document the fix touched |
+| Code review finds issues | The implementing session | A fresh context other than the fixer | The issues raised, and the diff of the fix |
+| QA finds a defect | The implementing session | First a review of the fix diff, then QA regression | Fix diff; failed cases plus all P0 |
+| Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; failed checks plus all P0 |
+| The contract is amended after G5 | The entry session | A fresh context | The amended parts and everything that consumes them |
+
+The fixer marks an issue `fixed`; only the re-verification marks it `closed`. If a reviewing session fixed something itself, record that as a decision of type deviation and have another context re-verify it.
+
+## Changing the contract after confirmation
+
+After G5 the contract changes only through a decision of the owner. For an amendment that keeps the scope (no message or end added or removed):
+
+1. Record the owner's decision as `D-n`, type `amendment`, with the wording it replaces. That entry is the owner's confirmation; G5 stays ticked.
+2. Update the contract.
+3. Have a fresh context review only the amended parts and what consumes them. On the full path it appends an amendment round to `review-spec.md`; on the light path the amendment is checked at acceptance.
+4. Update only the places in the other documents that state the replaced behavior; elsewhere, reference `D-n`. Untick tasks that must be redone; add tasks if needed.
+5. Run `linkdev check` on the change and clear what it reports.
+6. Regenerate anything generated from the contract source.
+
+An amendment that changes the scope, or that the owner wants to look at as a whole, unticks G5 and goes through review and confirmation again. On the light path, an amendment that breaks the conditions for the light path switches the change to the full path.

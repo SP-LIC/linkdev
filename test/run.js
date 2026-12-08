@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+'use strict';
+/*
+ * Tests for the linkdev command and for the consistency of the skills.
+ * No dependencies: run with `npm test` or `node test/run.js`.
+ * Everything happens in a temporary directory that is removed afterwards.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const CLI = path.join(ROOT, 'bin', 'linkdev.js');
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'linkdev-test-'));
+
+let passed = 0;
+const failures = [];
+
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+  } catch (e) {
+    failures.push(name + '\n    ' + String(e.message).split('\n').join('\n    '));
+  }
+}
+
+function assert(cond, message) {
+  if (!cond) throw new Error(message);
+}
+
+function run(cwd, ...args) {
+  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8' });
+  return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
+}
+
+function write(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+}
+
+function has(out, text) {
+  assert(out.includes(text), 'expected output to contain: ' + text + '\n--- output ---\n' + out);
+}
+
+function lacks(out, text) {
+  assert(!out.includes(text), 'expected output not to contain: ' + text + '\n--- output ---\n' + out);
+}
+
+function git(cwd, ...args) {
+  return spawnSync('git', args, { cwd, encoding: 'utf8' });
+}
+const HAS_GIT = !git(TMP, '--version').error;
+
+/* ------------------------------------------------------------ skills */
+
+const skillsDir = path.join(ROOT, 'skills');
+const skillNames = fs.readdirSync(skillsDir).filter((n) => fs.statSync(path.join(skillsDir, n)).isDirectory());
+
+function allFiles(dir, out) {
+  out = out || [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) allFiles(full, out); else out.push(full);
+  }
+  return out;
+}
+
+test('every skill has a header with exactly name and description, and the name matches its folder', () => {
+  for (const name of skillNames) {
+    const text = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+    const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    assert(m, name + ': no header');
+    const keys = m[1].split('\n').map((l) => l.split(':')[0]);
+    assert(keys.length === 2 && keys[0] === 'name' && keys[1] === 'description', name + ': header keys are ' + keys.join(', '));
+    assert(m[1].split('\n')[0] === 'name: ' + name, name + ': name does not match folder');
+  }
+});
+
+test('every file and skill a document refers to exists', () => {
+  for (const file of allFiles(skillsDir).filter((f) => f.endsWith('.md'))) {
+    const text = fs.readFileSync(file, 'utf8');
+    const re = /`((?:\.\.\/linkdev\/|\.\.\/templates\/|references\/|templates\/)[\w./-]+)`/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      assert(fs.existsSync(path.join(path.dirname(file), m[1])), path.relative(ROOT, file) + ' refers to missing ' + m[1]);
+    }
+    const sk = /`(linkdev-[a-z-]+)`/g;
+    while ((m = sk.exec(text)) !== null) {
+      if (m[1] === 'linkdev-workspace') continue;
+      assert(skillNames.includes(m[1]), path.relative(ROOT, file) + ' refers to missing skill ' + m[1]);
+    }
+  }
+});
+
+test('skills and templates contain only English', () => {
+  for (const file of allFiles(skillsDir)) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert(!/[㐀-鿿]/.test(text), path.relative(ROOT, file) + ' contains non-English text');
+  }
+});
+
+test('the templates of a change pass the check as they are', () => {
+  for (const kind of ['gates.md', 'light-gates.md']) {
+    const dir = path.join(TMP, 'tpl-' + kind, 'changes', 'x');
+    const t = path.join(skillsDir, 'linkdev', 'templates');
+    write(path.join(dir, 'gates.md'), fs.readFileSync(path.join(t, kind), 'utf8'));
+    write(path.join(dir, 'ledger.md'), fs.readFileSync(path.join(t, 'ledger.md'), 'utf8'));
+    write(path.join(dir, 'tasks.md'), fs.readFileSync(path.join(t, 'tasks.md'), 'utf8'));
+    const r = run(dir, 'check');
+    assert(r.code === 0, kind + ': templates do not pass the check\n' + r.out);
+    has(r.out, 'no problems');
+  }
+});
+
+/* ------------------------------------------------------------ install */
+
+const repo = path.join(TMP, 'repo');
+fs.mkdirSync(path.join(repo, '.claude', 'skills', 'other-skill'), { recursive: true });
+fs.mkdirSync(path.join(repo, '.agents'), { recursive: true });
+
+test('init installs into existing tool folders and leaves other skills alone', () => {
+  const r = run(repo, 'init');
+  assert(r.code === 0, r.out);
+  has(r.out, 'installed linkdev ' + VERSION);
+  has(r.out, 'not onboarded yet');
+  assert(fs.existsSync(path.join(repo, '.claude', 'skills', 'linkdev', 'SKILL.md')), 'entry skill missing');
+  assert(fs.existsSync(path.join(repo, '.agents', 'skills', 'linkdev-accept', 'SKILL.md')), 'accept skill missing');
+  assert(fs.existsSync(path.join(repo, '.claude', 'skills', 'other-skill')), 'another skill was removed');
+});
+
+test('init finds the workspace in linkdev/ and ignores the machine setup file', () => {
+  write(path.join(repo, 'linkdev', 'linkdev.yaml'), 'version: 1\n');
+  const r = run(repo, 'init');
+  has(r.out, 'ready:');
+  has(fs.readFileSync(path.join(repo, 'linkdev', '.gitignore'), 'utf8'), 'linkdev.local.yaml');
+  lacks(run(repo, 'init').out, 'git ignore: added');
+});
+
+test('status reports an outdated install and update refreshes it', () => {
+  write(path.join(repo, '.claude', 'skills', '.linkdev-version'), '0.0.1\n');
+  has(run(repo, 'status').out, 'outdated');
+  assert(run(repo, 'update').code === 0, 'update failed');
+  lacks(run(repo, 'status').out, 'outdated');
+});
+
+test('another repository links to the workspace', () => {
+  const other = path.join(TMP, 'other');
+  fs.mkdirSync(other, { recursive: true });
+  const r = run(other, 'init', '--workspace', path.join(repo, 'linkdev'));
+  has(r.out, 'workspace link:');
+  has(run(other, 'status').out, 'workspace: link');
+  const rm = run(other, 'remove');
+  has(rm.out, 'removed linkdev from');
+  assert(!fs.existsSync(path.join(other, '.linkdev-workspace')), 'link not removed');
+});
+
+test('bad arguments fail without installing anything', () => {
+  const dir = path.join(TMP, 'bad');
+  fs.mkdirSync(dir, { recursive: true });
+  assert(run(dir, 'init', '--tools', 'nope').code === 1, 'unknown tool accepted');
+  assert(run(dir, 'init', '--workspace', path.join(TMP, 'missing')).code === 1, 'missing workspace accepted');
+  assert(!fs.existsSync(path.join(dir, '.claude')), 'something was installed');
+  assert(run(dir, 'bogus').code === 1, 'unknown command accepted');
+});
+
+/* ------------------------------------------------------------ check */
+
+const change = path.join(repo, 'linkdev', 'changes', 'demo');
+const LEDGER = [
+  '# Ledger',
+  '## Waiting for the owner',
+  '| ID | Question | Raised at | Blocks |',
+  '|---|---|---|---|',
+  '| Q-2 | Which format | proposal | G5 |',
+  '## Decisions',
+  '| ID | Type | Decision | Decided by | Replaces wording | Affects |',
+  '|---|---|---|---|---|---|',
+  '| D-1 | amendment | Use a base address plus a relative path | owner | image number; `without http` | contract 6 |',
+  '## Waivers and deferrals',
+  '| ID | Kind | What is not done | Covers | Reason | Decided by | Follow-up |',
+  '|---|---|---|---|---|---|---|',
+  '| W-1 | deferral | Reconnect cases | 4.4 | cannot disconnect here | owner | owner, on a device |',
+  '## Issues',
+  '| ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by |',
+  '|---|---|---|---|---|---|---|---|',
+  '| I-1 | blocking | review 1 | Reward sent twice | a.cs:10 | client | fixed | |',
+  '## Temporary changes',
+  '| ID | Files | What and why | Removed |',
+  '|---|---|---|---|',
+  '| T-1 | {client}/a.cs | open the level limit | no |',
+  '## Answered questions',
+  '| ID | Question | Answer |',
+  '|---|---|---|',
+  '| Q-1 | How much | see D-1 |',
+  '',
+].join('\n');
+
+function setUpChange() {
+  write(path.join(change, 'gates.md'), ['- [x] G6 a', '- [x] G7 b', '- [x] G8 c (with W-1)', '- [x] G9 d', '- [ ] G10 e', ''].join('\n'));
+  write(path.join(change, 'ledger.md'), LEDGER);
+  write(path.join(change, 'contract.md'), 'A value without http is an image number.\nNow a base address (D-1, formerly an image number).\n');
+  write(path.join(change, 'design.md'), 'See D-1 and D-9; also W-1, I-1, Q-1, T-1. Case TC-BID-001 is not a reference.\n');
+  write(path.join(change, 'tasks.md'), ['## 1. Contract [G6]', '- [x] 1.1 a', '## 2. Server [G7]', '- [x] 2.1 a', '- [ ] 2.9 verify',
+    '## 4. Integration [G8]', '- [x] 4.2 a', '- [ ] 4.3 error codes', '- [ ] 4.4 reconnect', ''].join('\n'));
+  write(path.join(change, 'testcases.md'), '```json\n{"steps": [1, 2,]}\n```\n```json\n{"ok": true}\n```\n');
+}
+
+test('check reports every kind of problem and stays quiet about valid references', () => {
+  setUpChange();
+  const r = run(change, 'check');
+  assert(r.code === 1, 'expected exit code 1\n' + r.out);
+  has(r.out, 'contract.md:1 still says "image number", replaced by D-1');
+  has(r.out, 'still says "without http"');
+  lacks(r.out, 'contract.md:2');
+  has(r.out, 'design.md:1 refers to D-9');
+  lacks(r.out, 'refers to W-1');
+  lacks(r.out, 'refers to D-001');
+  has(r.out, 'temporary change T-1 is not removed');
+  has(r.out, 'task 2.9 is unticked');
+  has(r.out, 'task 4.3 is unticked');
+  lacks(r.out, 'task 4.4');
+  has(r.out, 'testcases.md:1 JSON block does not parse');
+  has(r.out, 'issue I-1 is fixed and awaits re-verification');
+  has(r.out, 'waiting for the owner: Q-2');
+  lacks(r.out, 'Q-1 How much');
+});
+
+test('check reports fixed values written in another language', () => {
+  setUpChange();
+  write(path.join(change, 'ledger.md'), LEDGER.replace('| client | fixed |', '| client | done |'));
+  has(run(change, 'check').out, 'I-1 has status "done"');
+});
+
+test('check run from the repository covers every change, and a clean change passes', () => {
+  setUpChange();
+  const clean = path.join(repo, 'linkdev', 'changes', 'clean');
+  write(path.join(clean, 'gates.md'), '- [x] G2 a\n- [ ] G5 b\n');
+  write(path.join(clean, 'ledger.md'), '# Ledger\n');
+  const r = run(repo, 'check');
+  has(r.out, 'clean: no problems');
+  has(r.out, 'demo:');
+  assert(run(clean, 'check').code === 0, 'clean change did not pass');
+});
+
+test('check handles a change from before the ledger existed', () => {
+  const old = path.join(TMP, 'old', 'changes', 'legacy');
+  write(path.join(old, 'gates.md'), '- [x] G1 a\n');
+  write(path.join(old, 'tasks.md'), '## 1. Things\n- [ ] 1.1 a\n');
+  const r = run(old, 'check');
+  assert(r.code === 0, r.out);
+  has(r.out, 'no ledger.md');
+});
+
+test('check finds temporary-change markers left in the code', () => {
+  if (!HAS_GIT) return;
+  const code = path.join(TMP, 'client-code');
+  fs.mkdirSync(code, { recursive: true });
+  git(code, 'init', '-q');
+  write(path.join(code, 'a.cs'), 'int level = 99; // LINKDEV-TEMP\n');
+  write(path.join(code, 'b.cs'), 'bool open = true; // LINKDEV-TEMP\n');
+  write(path.join(code, 'notes.md'), 'mentions LINKDEV-TEMP in prose\n');
+  write(path.join(repo, 'linkdev', 'linkdev.local.yaml'), 'paths:\n  client: ' + code.split(path.sep).join('/') + '\n');
+  setUpChange();
+  write(path.join(change, 'ledger.md'), LEDGER.replace('| open the level limit | no |', '| open the level limit | yes |'));
+  const r = run(change, 'check');
+  has(r.out, 'client/a.cs still contains LINKDEV-TEMP, but T-1 is marked removed');
+  has(r.out, 'client/b.cs contains LINKDEV-TEMP and is not listed');
+  lacks(r.out, 'notes.md');
+  fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
+});
+
+test('on the light path temporary changes are judged at acceptance', () => {
+  write(path.join(change, 'gates.md'), ['Path: light', '- [x] G2 a', '- [x] G5 b', '- [x] G8 c', '- [x] G10 d', ''].join('\n'));
+  write(path.join(change, 'ledger.md'), LEDGER);
+  write(path.join(change, 'tasks.md'), '## 1. Work [G8]\n- [x] 1.1 a\n');
+  has(run(change, 'check').out, 'temporary change T-1 is not removed (ledger.md:21), but G10 is ticked');
+});
+
+test('check outside any project fails, and a workspace without changes does not', () => {
+  assert(run(TMP, 'check').code === 1, 'expected failure outside a project');
+  const empty = path.join(TMP, 'empty');
+  write(path.join(empty, 'linkdev', 'linkdev.yaml'), 'version: 1\n');
+  const r = run(empty, 'check');
+  assert(r.code === 0, r.out);
+  has(r.out, 'no changes to check');
+});
+
+/* ------------------------------------------------------------ result */
+
+fs.rmSync(TMP, { recursive: true, force: true });
+console.log(passed + ' passed, ' + failures.length + ' failed');
+for (const f of failures) console.log('FAILED  ' + f);
+process.exit(failures.length ? 1 : 0);

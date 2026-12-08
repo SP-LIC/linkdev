@@ -17,6 +17,7 @@ A skill is a Markdown instruction file organized by stage. When a tool cannot lo
 | Implementation and integration | `linkdev-apply/SKILL.md` |
 | Code review | `linkdev-review-code/SKILL.md` |
 | QA | `linkdev-qa/SKILL.md` |
+| Acceptance (light path) | `linkdev-accept/SKILL.md` |
 | Archive | `linkdev-archive/SKILL.md` |
 
 3. When it is unclear which stage applies, have it read `gates.md` in the change directory: the first unticked gate is the current stage.

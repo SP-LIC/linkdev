@@ -1,28 +1,35 @@
 ---
 name: linkdev-archive
-description: Archive a finished cross-end change - check every gate, merge the specs into the permanent documents once a human approves, and record manifest gaps and process problems found along the way. Use when QA has passed and a cross-end feature is being wrapped up.
+description: Archive a finished cross-end change - check every gate and the ledger, confirm delivery, carry open deferrals forward, merge the specs into the permanent documents once the owner approves, and record manifest gaps and process problems found along the way. Use when QA has passed and a cross-end feature is being wrapped up.
 ---
 
 # Archive (gate G11)
 
-Read `../linkdev/references/principles.md` and `../linkdev/references/change-layout.md` first and load the manifest.
+Read `../linkdev/references/principles.md` and `../linkdev/references/change-layout.md` first and load the manifest. This stage runs in the entry session.
 
 ## Steps
 
-1. **Check the gates.** Read `gates.md`: G1 through G10 are all ticked or carry a skip the user agreed to. Also check:
-   - every task in `tasks.md` is ticked, including `[manual]` tasks;
-   - the latest round of `review-code.md` and of `qa-report.md` has verdict `pass`;
-   - every case handed to a person in section 5 of `qa-report.md` has a result.
-   If anything is not met, tell the user what is missing and stop.
-2. **Summarize and ask for approval.** List for the user: what was implemented, how the contract changed, remaining medium and low issues, what was not verified because a capability was missing. When the user explicitly approves, write the confirmer and the date on the G11 line.
-3. **Archive the specs.**
+1. **Check the gates and the ledger.** Run `linkdev check` on the change directory. Then confirm:
+   - every gate of the change's path before G11 is ticked (G1 through G10 on the full path; G2, G5, G8 and G10 on the light path), each unmet condition covered by a waiver or deferral named on the gate line;
+   - the latest round of `review-code.md` and of `qa-report.md` has verdict `pass` (on the light path: of `acceptance.md`);
+   - no question is waiting for the owner, no blocking or high issue is open, and every temporary change is removed;
+   - every issue marked fixed was closed by a re-verification, not by the fixer.
+   If anything is not met, tell the owner what is missing and stop.
+2. **Confirm delivery.** Go through the tasks tagged `[G11]` with the owner:
+   - what is committed in each repository and what is not yet;
+   - what the feature depends on outside the repositories (config data, remote config, published resources, switches) and whether it has shipped. If it has not, say plainly that the feature will not work or not appear until it does.
+   Commit only when the owner asks, following each end's `commit` conventions.
+3. **Carry deferrals forward.** Every deferral still open is copied to `deferred.md` in `spec.root`: what remains to be done, for which change, who does it and when. A deferred check is not finished work; say so in the summary.
+4. **Summarize and ask for approval.** List for the owner: what was implemented, how the contract changed including amendments, what was waived, what is deferred and to whom, remaining medium and low issues. When the owner explicitly approves, write the confirmer and the date on the G11 line.
+5. **Archive the specs.**
    - `openspec` engine: use its own archive skill or command.
    - `plain`: merge the content of `specs/` into `specs/` under `spec.root`, then move the change directory to `archive/<date>-<change-name>/` under `spec.root`.
-4. **Check contract documents.** The contract source itself is the final authority on the contract. If the project also keeps protocol or config documentation, confirm it was updated with this change; tell the user about anything that was not.
-5. **Update the manifest.** Where this change showed the manifest out of step with reality, or a gap was closed, update `linkdev.yaml` and tell the user what changed.
-6. **Record process problems.** Collect, as a few suggestions, the places where the workflow itself worked poorly in this change (a stage's instructions were unclear, a kind of check was missing) and give them to the user to feed back into the workflow. Do not edit the installed skill copies: `linkdev update` overwrites them.
+6. **Check contract documents.** The contract source itself is the final authority on the contract. If the project also keeps protocol or config documentation, confirm it was updated with this change; tell the owner about anything that was not.
+7. **Update the manifest.** Whatever this change had to find out for itself belongs in the manifest for the next one: a GM command, a way to reset state, a runtime verification script, a capability this machine lacks, a closed gap. Update `linkdev.yaml` or `linkdev.local.yaml` and tell the owner what changed.
+8. **Record process problems.** Collect, as a few suggestions, the places where the workflow itself worked poorly in this change and give them to the owner to feed back into the workflow. Do not edit the installed skill copies: `linkdev update` overwrites them.
 
 ## Do not
 
-- Archive while gates are incomplete.
-- Archive without the user's explicit approval.
+- Archive while gates are incomplete or the ledger has open questions.
+- Archive without the owner's explicit approval.
+- Commit without being asked.

@@ -5,13 +5,19 @@
 - Version of each end (commit or version number):
 - Contract source version, and whether every end's generated output matches it:
 - How the ends were started: <the steps actually taken>
-- Test account and initial state:
+- Test accounts and initial state:
 
 ## Execution
 
-| # | Scenario | Steps | What each end showed | Result |
+One row per task tagged `[G8]`.
+
+| Task | Scenario | Steps | What each end showed | Result |
 |---|---|---|---|---|
-| 1 | Main flow | | | passed / failed |
+| 4.2 | Main flow | | | passed / failed |
+
+## How paths and states were reached
+
+<the manifest's means, runtime inspection without code changes, or temporary changes; cite T-n for the last>
 
 ## Verification means actually used
 
@@ -19,10 +25,8 @@
 
 ## Not verified
 
-<what was not verified because a capability is missing or the environment did not allow it, and who should cover it and how>
+<what was not verified, and the ledger entry that covers it: W-n, local: name, or an open Q-n>
 
 ## Problems found
 
-| # | What happened | Owner (which end, or the contract) | Handling |
-|---|---|---|---|
-| | | | |
+Recorded as issues in `ledger.md`: <I-n, ...>

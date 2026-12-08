@@ -1,0 +1,49 @@
+# Ledger - <change-name>
+
+The single record of questions, decisions, waivers, issues and temporary changes for this change. Record each thing once, here; other documents refer to it by ID. Search before adding.
+
+## Waiting for the owner
+
+Open questions only. When answered, move the row to "Answered questions" and record the answer as a decision.
+
+| ID | Question | Raised at | Blocks |
+|---|---|---|---|
+| Q-1 | | <stage, date> | <gate or task it blocks, or nothing> |
+
+## Decisions
+
+Type: answer (to a question), amendment (changes the contract after G5), deviation (departure from the plan that the owner accepted).
+
+| ID | Type | Decision | Decided by, date | Replaces wording | Affects |
+|---|---|---|---|---|---|
+| D-1 | | | | <exact old phrases, separated by `;`, or none> | <files or sections to update> |
+
+## Waivers and deferrals
+
+Kind: waiver (skipped for this change) or deferral (postponed; name who does it and when).
+
+| ID | Kind | What is not done | Covers | Reason | Decided by, date | Follow-up |
+|---|---|---|---|---|---|---|
+| W-1 | | | <gates, tasks, case IDs or an environment> | | | <for a deferral: who, when; for a waiver: none> |
+
+## Issues
+
+Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted.
+
+| ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by |
+|---|---|---|---|---|---|---|---|
+| I-1 | blocking / high / medium / low | <stage, round> | | <file and line, section, or case ID> | <which end, the contract, the cases> | | <report and round that re-verified it> |
+
+## Temporary changes
+
+Code changed only to make verification possible. Every such line carries a `LINKDEV-TEMP` comment.
+
+| ID | Files | What and why | Removed |
+|---|---|---|---|
+| T-1 | <{end}/path, ...> | | no / yes, <date> |
+
+## Answered questions
+
+| ID | Question | Answer |
+|---|---|---|
+| | | see D-n |

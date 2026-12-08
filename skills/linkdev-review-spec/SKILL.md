@@ -1,21 +1,27 @@
 ---
 name: linkdev-review-spec
-description: Independently review the proposal documents of a cross-end change (proposal, contract, design, specs, tasks, testcases) - check completeness, determinism, consistency and feasibility, verify that every end understands the contract the same way and complies with its own rules, and produce review-spec.md. Use after the proposal and test cases are written and before human confirmation.
+description: Independently review the proposal documents of a cross-end change (proposal, contract, design, specs, tasks, testcases) - check completeness, determinism, consistency and feasibility, verify claims about existing code against the code, verify that every end understands the contract the same way and complies with its own rules, and produce review-spec.md. Use after the proposal and test cases are written and before the owner's confirmation; also for re-verification after fixes and for the targeted review of a contract amendment.
 ---
 
 # Proposal review (gate G4)
 
-Judge whether this set of documents is sufficient to guide every end's implementation. Review only; do not modify the documents under review.
+Judge whether this set of documents is sufficient to guide every end's implementation. Review only: never edit the documents under review, even to fix something obvious.
 
-Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-spec`.
+Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-spec`. Findings go into `ledger.md`; the report lists their IDs.
 
-## Preconditions
+## Kinds of round
 
-G2 and G3 are ticked. Confirm this session did not write the proposal; if it did, suggest a fresh session, and if the user insists, continue and set `independent: false`.
+| Kind | When | Scope |
+|---|---|---|
+| Full | First review, before G5 | Everything below |
+| Re-verification | After the author fixed issues | The issues marked fixed, and every document the fixes touched |
+| Amendment `D-n` | The contract changed after G5 | The amended parts of the contract and everything that consumes them: specs, design sections, tasks, cases |
+
+A full round needs a new session; the other two may use a sub-agent. See "Sessions" in `principles.md`. Set `independent` and `by` in the header accordingly.
 
 ## Input
 
-Every document in the change directory; the rule files listed under `rules` for every end; the existing code of each end and the contract source when the current state must be checked.
+Every document in the change directory, including the ledger; the rule files listed under `rules` for every end; the existing code of each end and the contract source.
 
 ## Dimensions
 
@@ -28,9 +34,19 @@ Every document in the change directory; the rule files listed under `rules` for 
 | Feasibility | Whether it can be built within each end's existing structure; missed engineering details such as lifecycle, async behavior, resource release |
 | Risk and verification | Whether the verification approach is executable; mark what has no means of verification as a risk |
 
-## Cross-end contract checks
+## Claims about existing behavior
 
-Check each item. This is the main difference from a single-end review.
+Open the "Existing behavior relied on" table in `design.md` and check every row against the code at the location given. Fill in the corresponding table of the report.
+
+- The code says otherwise: blocking issue.
+- A statement in the documents about existing behavior that has no code location, in the table or anywhere in the prose: blocking issue.
+- Something left "to be confirmed during integration" that reading the code can settle: settle it now and report the result; leaving it was a blocking issue.
+
+## Config fields
+
+For every row of the config table in `contract.md`: there is a real sample value given by the owner, not composed by the author; there is a precedent with a code location; and the existing loading path, read in the code, handles the sample value as it stands. Any of these missing or false is a blocking issue.
+
+## Cross-end contract checks
 
 1. Every message and field in `contract.md` is used the same way in the design of every end it concerns: meaning, unit, nullability, default.
 2. Every error code has a trigger condition on the producing side and a handling on the receiving side.
@@ -39,13 +55,15 @@ Check each item. This is the main difference from a single-end review.
 5. The handling of repeated requests, timeouts and reconnects lines up across the ends' designs.
 6. Config fields: who fills them, who reads them, and all ends interpret them the same way.
 7. The design contains no cross-end agreement that is absent from `contract.md`.
-8. Every open question marked blocking has an answer.
+8. No question that blocks the contract is still open in the ledger.
 
 ## Traceability checks
 
 - Every requirement has at least one scenario and at least one test case.
-- Every design item has a task; tasks are ordered contract → each end → integration, with ends in the manifest's `order`.
+- Every design item has a task; `tasks.md` keeps the gate tags; the integration section has tasks for error paths and reconnect; each end has verification tasks that name what they verify.
 - Every step a person must do is marked `[manual]`.
+- The test case plan names an environment for every case, and anything that cannot run in the main environment is covered by a waiver or deferral, or is an open question.
+- `linkdev check` on the change directory reports nothing.
 
 ## Rule compliance
 
@@ -53,12 +71,14 @@ For each end, compare the design against every mandatory item in that end's rule
 
 ## Steps
 
-1. Read all input.
-2. Work through the four parts above, recording issues with severity and an anchor each.
-3. Behavior, interfaces or states the documents do not state are not filled in on the author's behalf and passed; list them as open questions.
-4. Derive the verdict and write `review-spec.md`. If `roles.publish` is registered, also publish it.
-5. With no blocking issues, tick G4 and tell the user the next step is human confirmation of the proposal (G5). With blocking issues, return the report to the proposal author; re-verify after the fixes.
+1. Read the input for the kind of round.
+2. Search the ledger before raising anything; cite what is already there.
+3. Work through the parts above, recording each issue in the ledger with severity and anchor.
+4. Behavior, interfaces or states the documents do not state are not filled in on the author's behalf and passed; record them as questions.
+5. In a re-verification or amendment round, close in the ledger each issue the fix resolved, naming this report and round; reopen what it did not.
+6. Derive the verdict, add the round to `review-spec.md`, and update its header. If `roles.publish` is registered, also publish it.
+7. With no open blocking issue, tick G4. Update the "Now" block of `gates.md` and stop. Do not fix anything and do not start another stage: fixes are the author's, and the next stage is started by the entry session.
 
-## Human confirmation of the proposal (G5)
+## The owner's confirmation (G5)
 
-After G4 passes, summarize for the user: the contract delta, the scope of change in each end, remaining high-severity issues, manual tasks. When the user explicitly agrees, write the confirmer and the date on the G5 line of `gates.md`. Do not tick it without explicit agreement.
+G5 is handled by the entry session, not here: it summarizes for the owner the contract, the scope of change in each end, remaining high-severity issues, manual tasks, and the waivers and deferrals already decided. When the owner explicitly agrees, it writes the confirmer and the date on the G5 line. Never tick it without explicit agreement.

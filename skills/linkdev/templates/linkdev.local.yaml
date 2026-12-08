@@ -1,15 +1,28 @@
 # linkdev.local.yaml - machine setup (one copy per user)
 #
-# Lives next to linkdev.yaml. Records only where each repository is on this machine.
-# Paths may be absolute, or relative to the directory this file is in.
-# Machines differ, so this file is not shared; do not commit it when the workspace
-# is under version control.
-#
-# Only locations go here. The operating system, which commands can run, and whether
-# bridge tools are connected are not written in any file: the AI checks the current
-# environment at the start of each session.
+# Lives next to linkdev.yaml. Records where each repository is on this machine and
+# what this machine cannot do. Machines differ, so this file is not shared: it is
+# listed in the workspace's .gitignore.
 
+# Where each repository is. Absolute, or relative to the directory this file is in.
 paths:
   contract: ../proto         # the contract source repository
   server: ../server          # keys match the end names under ends in linkdev.yaml
   client: ../client
+
+# Capabilities the manifest's commands need that this machine lacks, each with the
+# owner's decision. Recorded once, at machine setup; stages cite an entry as
+# "local: <name>" and do not ask again. Remove an entry when the capability is installed.
+#   name      short name, e.g. lua-interpreter
+#   missing   what is not available
+#   affects   which commands or checks cannot run here
+#   decision  what to do instead: the owner runs it elsewhere / skip and state it / install by <date>
+#   decided   who decided and when
+unavailable: []
+
+# How a stage that needs a fresh context is started with the AI tool used here:
+#   owner-session   the owner opens a new session for the stage (the default)
+#   entry-session   the entry session can start a separate session and wait for it
+#   sub-agent       only sub-agents are available; they stand in for new sessions,
+#                   under the conditions in the principles
+fresh_context: owner-session

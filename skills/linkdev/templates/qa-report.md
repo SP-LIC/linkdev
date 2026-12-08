@@ -6,48 +6,53 @@ independent: <true | false>
 by: 
 date: 
 blocking: 0
+waived: none
 ---
 
 # QA report - <change-name>
 
-## 1. Environment
+The header describes the latest round. Add a new "Round" section for each round; keep earlier rounds.
+
+## Round 1
+
+### Environment
 
 - Version of each end, and whether generated output matches the contract source:
-- Environment and account:
+- Environment and accounts used: <which account for which cases>
 - Noise handled: <known errors ignored, popups closed, and so on>
+- How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
 
-## 2. Verdict
+### Verdict
 
 <pass | conditional | fail>. <one sentence>
 
-| Priority | Total | Passed | Failed | Cannot execute | Not executed |
-|---|---|---|---|---|---|
-| P0 | | | | | |
-| P1 | | | | | |
-| P2 | | | | | |
+Counted over cases not covered by a waiver or deferral.
 
-## 3. Results
-
-| Case ID | Execution | Result | Evidence | Notes |
-|---|---|---|---|---|
-| | automatic / semi-automatic / manual | passed / failed / cannot execute / not executed | <command output, log excerpt, screenshot path> | |
-
-## 4. Defects
-
-| ID | Case | What happened | Expected | Evidence | Suspected owner | Severity |
+| Priority | Total | Passed | Failed | Cannot execute | Waived or deferred | Not executed |
 |---|---|---|---|---|---|---|
-| BUG-001 | | | | | <which end, the contract, or the case itself> | |
+| P0 | | | | | | |
+| P1 | | | | | | |
+| P2 | | | | | | |
 
-## 5. Cases handed to a person
+### Results
 
-Not verified by the AI. Fill the results back into section 3 after executing them.
+One row per executed case. Evidence files go in `evidence/`.
 
-| Case ID | Why a person must execute it | Executed by |
+| Case ID | Execution | Result | Evidence |
+|---|---|---|---|
+| | automatic / semi-automatic / manual | passed / failed / cannot execute | <command output, log excerpt, file in evidence/> |
+
+### Ledger entries from this round
+
+Details are in `ledger.md`; do not repeat them here.
+
+- Defects raised: <I-n, ...>
+- Re-verified and closed: <I-n, ...>
+- Relied on: <W-n, local: name>
+- Questions raised: <Q-n, ...>
+
+### Cases not executed here
+
+| Cases | Why | Covered by |
 |---|---|---|
-| | | |
-
-## 6. Verification means actually used, and any degradation
-
-## Re-verification record
-
-<from round 2 on: which cases were rerun and the results>
+| <IDs or range> | <manual, another environment, missing capability> | <W-n, or the person who will run them> |

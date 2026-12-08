@@ -6,48 +6,53 @@ independent: <true | false>
 by: 
 date: 
 blocking: 0
+waived: none
 ---
 
 # <Requirement intake review | Proposal review | Code review> - <change-name>
 
-## 1. Scope
+The header describes the latest round. Add a new "Round" section for each round; keep earlier rounds.
 
+## Round 1
+
+### Scope
+
+- Kind of round: <full | re-verification | amendment D-n | review of a fix for I-n>
 - Reviewed: <files, or the range of the code diff>
 - Checked against: <specs, contract, each end's rule files>
 - Not covered, and why:
 
-## 2. Verdict
+### Verdict
 
 <pass | conditional | fail>. <one sentence>
 
-## 3. Blocking issues
+### Ledger entries from this round
 
-| ID | Description | Anchor | Why it blocks | Suggestion |
-|---|---|---|---|---|
-| B-001 | | | | |
+Details are in `ledger.md`; do not repeat them here.
 
-## 4. High-severity issues and open questions
+- Raised: <I-n, Q-n, ...>
+- Re-verified and closed: <I-n, ...>
+- Still open: <I-n, ...>
+- Relied on: <W-n, D-n, local: name>
 
-| ID | Description | Anchor | Question to answer | Deadline gate |
-|---|---|---|---|---|
-| R-001 | | | | |
+### Dimensions
 
-## 5. Dimensions
-
-| Dimension | Result | Notes |
+| Dimension | Result | Ledger IDs |
 |---|---|---|
 | | ok / issue / not applicable | |
 
-## 6. Rule compliance
+### Statements about existing behavior (proposal review only)
 
-| End | Rule | Result | Notes |
+| Statement in the documents | Evidence given | Checked against the code |
+|---|---|---|
+| | <file and line> | confirmed / wrong: I-n / no evidence: I-n |
+
+### Rule compliance
+
+| End | Rule | Result | Ledger IDs |
 |---|---|---|---|
 | | | complies / conflicts / not applicable | |
 
-## 7. Suggestions (not blocking)
+### Suggestions (not blocking)
 
 - 
-
-## Re-verification record
-
-<from round 2 on: the outcome of each issue from the previous round, and whether the fixes introduced anything new>

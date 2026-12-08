@@ -5,8 +5,9 @@
 # generated and how it is verified are written here. Switching projects means
 # rewriting this one file.
 #
-# This file contains no machine paths. Where each repository is on a machine goes
-# into linkdev.local.yaml in the same directory, one copy per user.
+# This file contains no machine paths. Where each repository is on a machine, and
+# what that machine cannot do, go into linkdev.local.yaml in the same directory,
+# one copy per user.
 #
 # Conventions
 #   - Paths inside a repository are relative to that repository's root.
@@ -21,6 +22,8 @@
 #       none                                       the project has no such capability; the workflow
 #                                                  falls back and says so in its output
 #     Commands run in the root of the end's repository unless stated otherwise.
+#   - Every command here was run once at onboarding. One that could not be run is
+#     listed under gaps with a solution.
 #   - Write unknown for anything not yet known and record it under gaps at the end.
 #   - Never write secrets or passwords here.
 #   - Descriptive values may be written in the project's own language.
@@ -52,6 +55,7 @@ ends:
                              # Start an entry with required: when the means must not be replaced if unavailable,
                              # and quote the whole entry, e.g. - "required: editor bridge - build, console, in-game checks"
     readonly_paths: []       # paths the AI must not modify: generated output, config maintained by others
+    commit: none             # commit conventions of this repository: message format, hooks, what must go in together
 
   client:
     stack: ""
@@ -64,6 +68,7 @@ ends:
     logs: ""
     verify: []
     readonly_paths: []
+    commit: none
 
 # -- Shared contract source -------------------------------------------------
 contract:
@@ -81,6 +86,8 @@ contract:
     source: ""               # location and format of the config source
     schema_doc: none         # schema description (tables, fields, types, meaning). Without one the AI can hardly read config
     ai_editable: false       # whether the AI may change config data. false: the AI states the need, a person fills it in
+    loading: none            # how config values that name a resource are resolved and loaded at runtime
+                             # (local file, bundle, remote address), with the code location. Proposals check new fields against this
     generate:
       server: none
       client: none
@@ -99,21 +106,33 @@ spec:
   root: "{workspace}"        # directory that holds cross-end changes
   requirement_sources: none  # where requirement documents usually are and how to read them
 
-# -- Integration ------------------------------------------------------------
+# -- Integration and runtime verification -----------------------------------
 integration:
   start: none                # steps to start the ends and connect them
-  accounts: none             # where test accounts and environments come from
-  state_setup: none          # ways to set up data and state: GM commands, scripts, admin tools
+  accounts: none             # how to get a test account, how many can be had, and what each run consumes
+  gm_commands: none          # the debug or GM commands: where the list is, and the ones needed most often with their syntax
+  state_setup: none          # how to bring an account into a given state: commands, scripts, admin tools
+  state_reset: none          # how to undo one-time state so a flow can be run again, or none (then each run needs a fresh account)
+  fault_injection: none      # how to cause request failure, timeout, disconnect, reconnect; none means such cases need another environment
+  runtime_inspection: none   # how to read state and trigger actions in the running program without changing code
+                             # (e.g. an editor bridge that executes code), with an example
   protocol_client: none      # a test client that sends and receives protocol messages without the UI
+  environments: []           # the environments tests run in (e.g. editor with local servers, real device), and what only each can show
 
 # -- QA ---------------------------------------------------------------------
 qa:
   automation: none           # the project's own test automation and how to run it
-  case_format: none          # format of automated cases; when present, cases can be converted to it
+  case_format: none          # format of automated cases; cases are converted to it on demand, not kept twice
   noise:                     # known interference to ignore or clear before running tests
     known_errors: none       # list of errors known to be ignorable
     interruptions: none      # popups and the like that interrupt flows, and how to handle them
   manual_owner: ""           # who executes manual cases
+
+# -- Delivery ---------------------------------------------------------------
+delivery:
+  when_to_commit: none       # when commits are made in this project: per task, per gate, at the end; who decides
+  outside_repositories: none # what a feature usually depends on that is not in any repository and must ship with it:
+                             # config data, remote config, published resources, feature switches; and who ships it
 
 # -- Project-specific definitions -------------------------------------------
 # The workflow ships generic practices for review, test-case generation and QA.

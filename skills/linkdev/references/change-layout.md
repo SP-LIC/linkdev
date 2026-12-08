@@ -6,20 +6,46 @@ Each cross-end feature has one change directory at `changes/<change-name>/` unde
 
 | File | Content | Produced by |
 |---|---|---|
-| `gates.md` | Gate checklist; the single record of progress | Created at proposal, ticked by each stage |
+| `gates.md` | The "Now" block and the gate checklist; the single record of progress | Created at proposal, updated by every session |
+| `ledger.md` | Questions, decisions, waivers and deferrals, issues, temporary changes | Created with `gates.md`, written by every stage |
 | `intake.md` | Requirement intake review report | Intake |
 | `proposal.md` | Why, what, what is out of scope, requirement source | Proposal |
-| `contract.md` | Cross-end contract delta: protocol, error codes, sequencing, config structure | Proposal |
-| `design.md` | Design per end, one section each | Proposal |
+| `contract.md` | Cross-end contract: protocol, error codes, sequencing, config structure | Proposal |
+| `design.md` | Design per end, one section each, and the existing behavior it relies on | Proposal |
 | `specs/` | Behavior specs; each requirement has WHEN/THEN scenarios | Proposal |
-| `tasks.md` | Task list in the order contract → each end → integration | Proposal; ticked during implementation |
-| `testcases.md` | Test cases | Test cases |
-| `review-spec.md` | Proposal review report | Proposal review |
+| `tasks.md` | Task list, sections tagged with the gate they belong to | Proposal; ticked during implementation |
+| `testcases.md` | Test cases; an index plus `testcases/<module>.md` when large | Test cases |
+| `review-spec.md` | Proposal review report, one section per round | Proposal review |
 | `integration.md` | Integration record | Implementation |
-| `review-code.md` | Code review report | Code review |
-| `qa-report.md` | QA report | QA |
+| `review-code.md` | Code review report, one section per round | Code review |
+| `qa-report.md` | QA report, one section per round | QA |
+| `evidence/` | Screenshots, logs and command output cited by reports | Integration, QA |
+
+This is the full path. The light path uses fewer files: `gates.md`, `ledger.md`, one `proposal.md` that holds the contract and the acceptance checklist, `tasks.md`, `acceptance.md` and `evidence/`; see `light-path.md`.
 
 Templates are in this skill's `templates/` directory. `intake.md`, `review-spec.md` and `review-code.md` share `review-report.md`; the others have a template of the same name.
+
+## What goes where
+
+- Progress: `gates.md` and `tasks.md`.
+- Anything to answer, decide, waive, fix or remove: `ledger.md`. See "The ledger" in `principles.md`.
+- Reports say what was checked, the verdict, and which ledger IDs they raised. They do not restate ledger entries.
+- `gates.md` has no notes section.
+
+## Gates and task sections
+
+Sections of `tasks.md` carry a gate tag in their heading. A gate's condition is "every task under headings with this tag is ticked or covered by a waiver":
+
+| Tag | Sections |
+|---|---|
+| `[G6]` | Contract rollout |
+| `[G7]` | One section per end: implementation tasks and that end's verification tasks |
+| `[G8]` | Integration, including error-path and reconnect tasks |
+| `[G11]` | Delivery |
+
+On the light path, contract rollout, the ends and integration are all tagged `[G8]`.
+
+A ticked implementation task means the code is written and builds. Whether it works is shown by the verification task that names it, ticked only with evidence written under it.
 
 ## Spec engine
 
@@ -28,7 +54,7 @@ Templates are in this skill's `templates/` directory. `intake.md`, `review-spec.
 
 ## Report header
 
-Review and QA reports begin with a header so that any tool can read the verdict:
+Review and QA reports begin with a header so that any tool can read the latest verdict:
 
 ```
 ---
@@ -36,24 +62,37 @@ stage: intake | review-spec | review-code | qa
 verdict: pass | conditional | fail
 round: 1
 independent: true | false
-by: <who ran it: tool or model name, or a person>
+by: <who ran it: tool or model name, "sub-agent of <session>", or a person>
 date: <YYYY-MM-DD>
-blocking: <number of blocking issues>
+blocking: <number of open blocking issues>
+waived: <ledger IDs the verdict relies on, or none>
 ---
 ```
 
+The header describes the latest round. Earlier rounds stay below as their own sections.
+
 ## IDs
 
-| Item | ID | Example |
-|---|---|---|
-| Blocking issue | `B-<n>` | B-001 |
-| High-severity issue or open question | `R-<n>` | R-001 |
-| Missing information | `MISS-<n>` | MISS-001 |
-| Test case | `TC-<module>-<n>` | TC-MAIL-001 |
-| Defect | `BUG-<n>` | BUG-001 |
+Ledger IDs are `Q-n`, `D-n`, `W-n`, `I-n`, `T-n`. Test cases are `TC-<module>-<n>`. IDs are unique within a change and never reused.
 
-IDs are unique within a change and are kept across re-verification rounds.
+## Consistency check
+
+Run `linkdev check <change-directory>` after any amendment, before a review or acceptance starts, and before archive. It reports:
+
+- wording that a decision replaced but that still appears in other files;
+- ledger IDs that are referenced but not defined;
+- gates ticked while tasks under their tag are unticked and not waived;
+- temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the repositories;
+- JSON blocks that do not parse;
+- fixed values in the ledger written in another language or misspelled;
+- open questions.
+
+The command needs Node.js and the `linkdev` command where it runs. If the AI's environment does not have them, hand the command to the owner and work from the output they return; when that is the normal situation on this machine, record it once under `unavailable` in `linkdev.local.yaml`. Do not skip the check, and do not replace it with reading the files by eye.
 
 ## Finding the current stage
 
-Read `gates.md`: the first unticked gate is the current stage. Then read the header of the corresponding report to confirm the previous gate's verdict.
+Read the "Now" block of `gates.md`, then the checklist: the first unticked gate is the current stage. Read the open questions at the top of `ledger.md`. Read the header of the latest report to confirm the previous gate's verdict.
+
+## Changes started under an earlier version
+
+A change without `ledger.md` was started before the ledger existed. Create `ledger.md` when the next entry is needed and record new items there; do not migrate old notes wholesale. Continue to honor decisions and waivers written in its `gates.md`.
