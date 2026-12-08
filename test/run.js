@@ -272,6 +272,89 @@ test('check finds temporary-change markers left in the code', () => {
   fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
 });
 
+test('the marker search reads changed, untracked, unpushed and listed files; --full reads everything', () => {
+  if (!HAS_GIT) return;
+  const commit = (cwd, message) => {
+    git(cwd, 'add', '-A');
+    const r = git(cwd, '-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', message);
+    assert(r.status === 0, 'commit failed: ' + r.stderr);
+  };
+  const origin = path.join(TMP, 'origin-code');
+  const code = path.join(TMP, 'cloned-code');
+  fs.mkdirSync(origin, { recursive: true });
+  git(origin, 'init', '-q');
+  write(path.join(origin, 'pushed.cs'), 'int a = 1; // LINKDEV-TEMP\n');
+  write(path.join(origin, 'listed.cs'), 'int b = 1; // LINKDEV-TEMP\n');
+  write(path.join(origin, 'modified.cs'), 'int c = 1;\n');
+  write(path.join(origin, 'deleted.cs'), 'int d = 1;\n');
+  commit(origin, 'pushed');
+  assert(git(TMP, 'clone', '-q', origin, code).status === 0, 'clone failed');
+  write(path.join(code, 'unpushed.cs'), 'int e = 1; // LINKDEV-TEMP\n');
+  commit(code, 'not pushed');
+  write(path.join(code, 'modified.cs'), 'int c = 2; // LINKDEV-TEMP\n');
+  write(path.join(code, 'new dir', 'deep', 'untracked.cs'), 'int f = 1; // LINKDEV-TEMP\n');
+  fs.rmSync(path.join(code, 'deleted.cs'));
+  write(path.join(repo, 'linkdev', 'linkdev.local.yaml'), 'paths:\n  client: ' + code.split(path.sep).join('/') + '\n');
+  setUpChange();
+  write(path.join(change, 'ledger.md'), LEDGER.replace('{client}/a.cs | open the level limit | no |', '{client}/listed.cs | open the level limit | yes |'));
+
+  const quick = run(change, 'check');
+  lacks(quick.out, 'could not scan');
+  has(quick.out, 'client/listed.cs still contains LINKDEV-TEMP, but T-1 is marked removed');
+  has(quick.out, 'client/unpushed.cs contains LINKDEV-TEMP and is not listed');
+  has(quick.out, 'client/modified.cs contains LINKDEV-TEMP and is not listed');
+  has(quick.out, 'client/new dir/deep/untracked.cs contains LINKDEV-TEMP and is not listed');
+  lacks(quick.out, 'client/pushed.cs');
+
+  const listed = run(change, 'check', '--listed');
+  has(listed.out, 'search limited by --listed');
+  has(listed.out, 'client/listed.cs still contains LINKDEV-TEMP, but T-1 is marked removed');
+  has(listed.out, 'client/unpushed.cs contains LINKDEV-TEMP and is not listed');
+  lacks(listed.out, 'client/modified.cs');
+  lacks(listed.out, 'untracked.cs');
+  lacks(listed.out, 'client/pushed.cs');
+  lacks(quick.out, 'search limited');
+
+  const full = run(change, 'check', '--full');
+  has(full.out, 'client/pushed.cs contains LINKDEV-TEMP and is not listed');
+  has(full.out, 'client/listed.cs still contains LINKDEV-TEMP, but T-1 is marked removed');
+  has(full.out, 'client/unpushed.cs contains');
+  has(full.out, 'client/modified.cs contains');
+  has(full.out, 'client/new dir/deep/untracked.cs contains');
+  fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
+});
+
+test('a file that cannot be read does not stop the marker search', () => {
+  if (!HAS_GIT || process.platform === 'win32' || process.getuid() === 0) return;
+  const code = path.join(TMP, 'locked-code');
+  fs.mkdirSync(code, { recursive: true });
+  git(code, 'init', '-q');
+  write(path.join(code, 'a.cs'), 'int level = 99; // LINKDEV-TEMP\n');
+  write(path.join(code, 'data', 'server.lock'), 'LINKDEV-TEMP\n');
+  fs.chmodSync(path.join(code, 'data', 'server.lock'), 0);
+  write(path.join(repo, 'linkdev', 'linkdev.local.yaml'), 'paths:\n  client: ' + code.split(path.sep).join('/') + '\n');
+  setUpChange();
+  for (const args of [['check'], ['check', '--full']]) {
+    const r = run(change, ...args);
+    lacks(r.out, 'could not scan');
+    lacks(r.out, 'server.lock');
+    has(r.out, 'temporary change T-1 is not removed');
+    lacks(r.out, 'client/a.cs still contains');
+  }
+  fs.chmodSync(path.join(code, 'data', 'server.lock'), 0o644);
+  fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
+});
+
+test('--full and --listed belong to check only and exclude each other', () => {
+  const r = run(repo, 'status', '--full');
+  assert(r.code === 1, 'status accepted --full');
+  has(r.out, 'options of linkdev check');
+  assert(run(repo, 'update', '--listed').code === 1, 'update accepted --listed');
+  const both = run(repo, 'check', '--full', '--listed');
+  assert(both.code === 1, 'check accepted --full with --listed');
+  has(both.out, 'either --full or --listed');
+});
+
 test('on the light path temporary changes are judged at acceptance', () => {
   write(path.join(change, 'gates.md'), ['Path: light', '- [x] G2 a', '- [x] G5 b', '- [x] G8 c', '- [x] G10 d', ''].join('\n'));
   write(path.join(change, 'ledger.md'), LEDGER);

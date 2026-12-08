@@ -1,6 +1,6 @@
 {
   "name": "linkdev",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Cross-end development workflow for AI coding tools: develop, review and verify one feature across several ends against a shared contract.",
   "bin": {
     "linkdev": "bin/linkdev.js"

@@ -95,7 +95,7 @@ linkdev init
 | `linkdev update [DIR]` | Reinstall the current version wherever linkdev is already installed in `DIR` |
 | `linkdev status [DIR]` | Show what is installed and whether the project workspace is found |
 | `linkdev remove [DIR]` | Remove the linkdev skills and the workspace link from `DIR` |
-| `linkdev check [CHANGE_DIR]` | Check a change directory for inconsistencies; see below |
+| `linkdev check [CHANGE_DIR] [--full \| --listed]` | Check a change directory for inconsistencies; see below |
 
 The install commands touch only skill directories named `linkdev` and `linkdev-*`; other skills in the same folders are left alone.
 
@@ -108,6 +108,8 @@ For a tool without skill support, see `skills/linkdev/references/without-skills.
 ```
 linkdev check                 # every change of the project's workspace
 linkdev check <change-dir>    # one change: the directory holding gates.md
+linkdev check --full          # also search every file of every repository for LINKDEV-TEMP
+linkdev check --listed        # search only listed and unpushed files for LINKDEV-TEMP
 ```
 
 It reads the change's files and reports, with file and line:
@@ -121,6 +123,16 @@ It reads the change's files and reports, with file and line:
 - open questions and issues awaiting re-verification, as notes.
 
 The exit code is 1 when it finds problems. It changes nothing.
+
+**Where it looks for `LINKDEV-TEMP`.** In each repository of `linkdev.local.yaml` it reads the files that differ from `HEAD`, the untracked files that are not ignored, the files touched by commits the upstream branch does not have yet, and the files listed in the ledger's temporary-change rows. The repositories are read at the same time and once per run. A file that cannot be read, such as a lock file held by a running server, is skipped.
+
+| Mode | Files read | Finds |
+|---|---|---|
+| `--listed` | files listed in the ledger, files in commits not yet pushed | listed changes not removed; unlisted markers in unpushed commits |
+| default | the above, files that differ from `HEAD`, untracked files | also unlisted markers in uncommitted work |
+| `--full` | every tracked and untracked file | also a marker that was committed and pushed without a ledger entry |
+
+The default costs one `git status` per repository. That is quick on a local disk and slow where the working tree sits on a network or shared file system (about a minute for a repository of 28,000 files over sshfs); `--listed` reads only `.git` and the listed files and takes a few seconds there, and says in its output what it did not search. `--full` reads whole repositories. Run the check with `--full` before code review or acceptance and before archive.
 
 ## Onboarding a project
 

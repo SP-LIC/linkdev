@@ -11,11 +11,11 @@
  *   linkdev update [DIR]
  *   linkdev status [DIR]
  *   linkdev remove [DIR]
- *   linkdev check  [CHANGE_DIR]
+ *   linkdev check  [CHANGE_DIR] [--full | --listed]
  */
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { execFile } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKILLS = path.join(ROOT, 'skills');
@@ -33,7 +33,7 @@ Usage:
   linkdev update [DIR]
   linkdev status [DIR]
   linkdev remove [DIR]
-  linkdev check  [CHANGE_DIR]
+  linkdev check  [CHANGE_DIR] [--full | --listed]
 
 DIR defaults to the current directory: the one where you start your AI tool.
 
@@ -51,6 +51,12 @@ DIR defaults to the current directory: the one where you start your AI tool.
            ticked over unticked tasks, temporary changes not removed and LINKDEV-TEMP
            markers left in the repositories, JSON that does not parse, and open
            questions. Exit code 1 when it finds problems.
+           The marker search reads the files that differ from HEAD, untracked files,
+           files in commits not yet pushed, and files listed in the ledger. --full
+           searches every file of every repository instead: slower, and the only way
+           to find a marker that was committed and pushed without a ledger entry.
+           --listed skips the files that differ from HEAD and the untracked files:
+           for a quick check where comparing the working tree is slow.
 
 The project workspace is the directory holding ${MANIFEST}. By default it is
 DIR/${WORKSPACE_DIR}/, created by the linkdev-onboard skill the first time a project is onboarded.
@@ -203,7 +209,7 @@ function ensureLocalIgnored(ws) {
 }
 
 function parseArgs(argv) {
-  const args = { dir: null, tools: null, targets: [], workspace: null };
+  const args = { dir: null, tools: null, targets: [], workspace: null, full: false, listed: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -214,6 +220,8 @@ function parseArgs(argv) {
     if (a === '--tools' || a.startsWith('--tools=')) args.tools = value();
     else if (a === '--target' || a.startsWith('--target=')) args.targets.push(value());
     else if (a === '--workspace' || a.startsWith('--workspace=')) args.workspace = value();
+    else if (a === '--full') args.full = true;
+    else if (a === '--listed') args.listed = true;
     else if (a.startsWith('-')) fail('unknown option ' + a);
     else if (args.dir === null) args.dir = a;
     else fail('unexpected argument ' + a);
@@ -327,18 +335,131 @@ function readLocalPaths(ws) {
   return paths;
 }
 
-/** Non-Markdown files in a git repository that contain the temporary-change marker; null when it cannot be scanned. */
-function markerFiles(repo) {
+/** Runs git in a repository without letting it rewrite the index. Resolves to { code, out }; code is -1 when git cannot be started. */
+function git(repo, args) {
+  return new Promise((resolve) => {
+    execFile('git', args, {
+      cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+      env: Object.assign({}, process.env, { GIT_OPTIONAL_LOCKS: '0' }),
+    }, (err, stdout) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out: stdout || '' }));
+  });
+}
+
+/** Every regular file under an untracked directory; a nested repository is left alone, as git does. */
+function untrackedFiles(dir, out) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return out; }
+  if (entries.some((e) => e.name === '.git')) return out;
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) untrackedFiles(full, out);
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+
+/**
+ * The files of a repository that can hold a temporary change which is not part of the pushed history:
+ * files touched by commits the upstream branch does not have yet and, with worktree, files that differ
+ * from HEAD and untracked files that are not ignored. Null when the repository cannot be read.
+ */
+async function changedFiles(repo, worktree) {
+  const [status, cdup, ahead] = await Promise.all([
+    // Comparing the working tree with the index is the slow part on a large repository or a network file system.
+    worktree ? git(repo, ['status', '--porcelain', '-z', '--', '.']) : { code: 0, out: '' },
+    git(repo, ['rev-parse', '--show-cdup']),
+    git(repo, ['diff', '--name-only', '-z', '@{upstream}...HEAD', '--', '.']), // fails without an upstream: nothing to add
+  ]);
+  if (status.code !== 0 || cdup.code !== 0) return null;
+  const root = path.resolve(repo, cdup.out.trim());
+  const files = [];
+  const parts = status.out.split('\0');
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i];
+    if (entry.length < 4) continue;
+    if (/[RC]/.test(entry.slice(0, 2))) i += 1; // a rename or copy is followed by its source path
+    const name = entry.slice(3);
+    if (name.endsWith('/')) untrackedFiles(path.resolve(root, name), files);
+    else files.push(path.resolve(root, name));
+  }
+  if (ahead.code === 0) {
+    for (const name of ahead.out.split('\0')) if (name) files.push(path.resolve(root, name));
+  }
+  return files;
+}
+
+/** Those of the given files that are regular, readable, and contain the marker. A file that cannot be read is skipped. */
+async function filesWithMarker(files) {
+  const found = [];
+  const queue = files.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const file = queue.shift();
+      try {
+        if (!(await fs.promises.lstat(file)).isFile()) continue;
+        if ((await fs.promises.readFile(file)).includes(TEMP_MARKER)) found.push(file);
+      } catch (e) { /* deleted, locked by a running process, or not permitted: nothing to report */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 16 }, worker));
+  return found.sort();
+}
+
+/**
+ * Non-Markdown files in a git repository that contain the temporary-change marker; null when it cannot be scanned.
+ * The mode decides which files are read:
+ *   listed   files listed in ledgers (extra) and files in commits not yet pushed; reads only .git and those files
+ *   changed  the same, plus files that differ from HEAD and untracked files (the default)
+ *   full     every tracked and untracked file; the only mode that finds a marker committed and pushed without a ledger entry
+ */
+async function markerFiles(repo, mode, extra) {
   if (!isDir(repo)) return null;
-  const r = spawnSync('git', ['grep', '-l', '--untracked', TEMP_MARKER, '--', '.', ':(exclude)*.md'],
-    { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  if (r.error || (r.status !== 0 && r.status !== 1)) return null;
-  return r.stdout.split(/\r?\n/).filter(Boolean).map((f) => path.resolve(repo, f));
+  if (mode === 'full') {
+    const r = await git(repo, ['grep', '-l', '-z', '--untracked', TEMP_MARKER, '--', '.', ':(exclude)*.md']);
+    if (r.code !== 0 && r.code !== 1) return null;
+    return r.out.split('\0').filter(Boolean).map((f) => path.resolve(repo, f)).sort();
+  }
+  const changed = await changedFiles(repo, mode !== 'listed');
+  if (changed === null) return null;
+  const candidates = new Set(changed.concat(extra || []).filter((f) => !f.endsWith('.md') && inside(f, repo)));
+  return filesWithMarker(Array.from(candidates));
 }
 
 function inside(file, dir) {
   const rel = path.relative(dir, file);
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+/** The files named in the ledger's temporary-change rows, with {end} and {workspace} resolved: [{ file, row }]. */
+function listedTemps(ledger, ws, repoPaths) {
+  const listed = [];
+  for (const t of ledger.temps) {
+    for (const item of (t.cells[1] || '').split(/[,，;；]+/).map((x) => x.trim().replace(/^`|`$/g, '')).filter(Boolean)) {
+      const resolved = item.replace(/\{([A-Za-z0-9_-]+)\}/g, (all, key) => (key === 'workspace' ? ws : repoPaths[key] || all));
+      if (!resolved.includes('{')) listed.push({ file: path.resolve(ws, resolved), row: t });
+    }
+  }
+  return listed;
+}
+
+/** Scans every repository the given changes can reach, all at once and each only once: Map of repository -> files or null. */
+async function scanRepos(changes, mode) {
+  const extra = new Map();
+  for (const dir of changes) {
+    const ws = findWorkspace(dir).dir;
+    if (!ws) continue;
+    const repoPaths = readLocalPaths(ws);
+    for (const repo of Object.values(repoPaths)) if (!extra.has(repo)) extra.set(repo, []);
+    const ledgerFile = path.join(dir, 'ledger.md');
+    if (!isFile(ledgerFile)) continue;
+    for (const l of listedTemps(parseLedger(ledgerFile), ws, repoPaths)) {
+      for (const [repo, files] of extra) if (inside(l.file, repo)) files.push(l.file);
+    }
+  }
+  const scans = new Map();
+  await Promise.all(Array.from(extra, async ([repo, files]) => { scans.set(repo, await markerFiles(repo, mode, files)); }));
+  scans.mode = mode;
+  return scans;
 }
 
 function readLines(file) {
@@ -485,7 +606,7 @@ function livingFiles(dir) {
   return files;
 }
 
-function checkChange(dir) {
+function checkChange(dir, scans) {
   const problems = [];
   const notes = [];
   const name = path.basename(dir);
@@ -580,21 +701,16 @@ function checkChange(dir) {
   const ws = findWorkspace(dir).dir;
   if (ws) {
     const repoPaths = readLocalPaths(ws);
-    const listed = []; // { file, row }
-    if (ledger) {
-      for (const t of ledger.temps) {
-        for (const item of (t.cells[1] || '').split(/[,，;；]+/).map((x) => x.trim().replace(/^`|`$/g, '')).filter(Boolean)) {
-          const resolved = item.replace(/\{([A-Za-z0-9_-]+)\}/g, (all, key) => (key === 'workspace' ? ws : repoPaths[key] || all));
-          if (!resolved.includes('{')) listed.push({ file: path.resolve(ws, resolved), row: t });
-        }
-      }
-    }
+    const listed = ledger ? listedTemps(ledger, ws, repoPaths) : []; // { file, row }
     const scanned = new Set();
+    if (scans.mode === 'listed' && Object.keys(repoPaths).length) {
+      notes.push(TEMP_MARKER + ' search limited by --listed to files listed in the ledger and files in commits not yet pushed; changed and untracked files were not searched');
+    }
     for (const key of Object.keys(repoPaths)) {
       const repo = repoPaths[key];
       if (scanned.has(repo)) continue;
       scanned.add(repo);
-      const files = markerFiles(repo);
+      const files = scans.has(repo) ? scans.get(repo) : null;
       if (files === null) {
         notes.push('could not scan ' + key + ' for ' + TEMP_MARKER + ' (not a git repository here, or git is not available)');
         continue;
@@ -622,7 +738,7 @@ function checkChange(dir) {
   return problems.length;
 }
 
-function cmdCheck(args) {
+async function cmdCheck(args) {
   const base = baseDir(args.dir);
   let changes = [];
   if (isFile(path.join(base, 'gates.md'))) {
@@ -646,8 +762,9 @@ function cmdCheck(args) {
       return;
     }
   }
+  const scans = await scanRepos(changes, args.full ? 'full' : args.listed ? 'listed' : 'changed');
   let total = 0;
-  for (const dir of changes) total += checkChange(dir);
+  for (const dir of changes) total += checkChange(dir, scans);
   if (total > 0) process.exit(1);
 }
 
@@ -664,7 +781,10 @@ function main() {
   }
   const commands = { init: cmdInit, update: cmdUpdate, status: cmdStatus, remove: cmdRemove, check: cmdCheck };
   if (!commands[cmd]) fail("unknown command '" + cmd + "'. Run linkdev --help.");
-  commands[cmd](parseArgs(argv.slice(1)));
+  const args = parseArgs(argv.slice(1));
+  if ((args.full || args.listed) && cmd !== 'check') fail('--full and --listed are options of linkdev check');
+  if (args.full && args.listed) fail('use either --full or --listed');
+  Promise.resolve(commands[cmd](args)).catch((e) => fail(e.message));
 }
 
 main();

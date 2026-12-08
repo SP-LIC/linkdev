@@ -87,6 +87,8 @@ Run `linkdev check <change-directory>` after any amendment, before a review or a
 - fixed values in the ledger written in another language or misspelled;
 - open questions.
 
+The marker search reads only files that are changed, untracked, in commits not yet pushed, or listed in the ledger. Before a code review or acceptance starts and before archive, run `linkdev check --full <change-directory>`: it searches every file of every repository, so it also finds a marker that was committed and pushed without a ledger entry. It takes longer on a large repository. Where even the default is slow because the working tree is on a shared or network file system, `linkdev check --listed` skips changed and untracked files for a quick check between gates; it does not replace the `--full` run.
+
 The command needs Node.js and the `linkdev` command where it runs. If the AI's environment does not have them, hand the command to the owner and work from the output they return; when that is the normal situation on this machine, record it once under `unavailable` in `linkdev.local.yaml`. Do not skip the check, and do not replace it with reading the files by eye.
 
 ## Finding the current stage
