@@ -2,7 +2,63 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A workflow that lets an AI develop, review and verify one feature across several ends (for example client and server) against a single contract. It is independent of any project, language or AI tool.
+> The client sends `count`. The server reads `num`. Both ends compile, both pass their own checks, and nobody notices until the two are connected.
+
+linkdev is a workflow that stops this from happening when an AI writes the code. It lets an AI develop, review and verify one feature across several ends (for example client and server) against a single contract. It is independent of any project, language or AI tool.
+
+## The idea in one picture
+
+```mermaid
+flowchart LR
+  R[Requirement] --> P[Contract<br/>and proposal]
+  P --> C{Owner<br/>confirms}
+  C --> G[Contract rollout:<br/>generate code<br/>for every end]
+  G --> I[Each end<br/>implements]
+  I --> T[Integration]
+  T --> V[Review and QA<br/>in a fresh context]
+  V --> A{Owner<br/>approves}
+  A --> Z[Archive]
+```
+
+Three things never change, whatever the size of the feature:
+
+1. **Agree first, code second.** The contract between the ends is written down and confirmed by the owner before any end's code changes.
+2. **The one who wrote it does not grade it.** Review and QA run in a context that did not write the code.
+3. **Files remember, chats forget.** Every decision and every step of progress is in a file, so another session, another tool or another person can pick the work up.
+
+## What using it looks like
+
+```
+You:  Use linkdev. Players get a reward the first time they share each day.
+
+AI:   This needs a new message and a server change, so it is a cross-end change.
+      It is small and nothing in it is uncertain: light path, five gates.
+      Here is the proposal: the contract, the acceptance checklist, the tasks.
+      Two questions for you are in the ledger as Q-1 and Q-2.
+
+You:  Q-1: once per day. Q-2: use the existing reward table. Confirmed.
+
+AI:   Contract rolled out, code generated for both ends, both ends implemented,
+      integration run including the error paths.
+      Please open a fresh session for acceptance.
+
+      (a fresh session reviews the code, runs the checklist, writes acceptance.md)
+
+You:  Archive it.
+```
+
+You make the decisions; the AI does the rest and writes down what it did.
+
+## Try it in a minute
+
+```
+git clone <repository-url> linkdev
+npm install -g ./linkdev
+cd <your-project>
+linkdev init
+```
+
+Start your AI tool in that directory and say "use linkdev to onboard this project". The details are under [Install](#install) and [Onboarding a project](#onboarding-a-project).
 
 ## Design
 
