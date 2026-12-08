@@ -1,6 +1,6 @@
 # linkdev：跨端联动开发工作流
 
-[English](README.md) | 简体中文
+[English](README.en.md) | 简体中文
 
 > 客户端发的是 `count`，服务器读的是 `num`。两端都能编译，各自的检查都通过，直到连起来的那一刻才有人发现。
 
@@ -250,4 +250,4 @@ package.json               包定义，版本号在这里
 
 ## 修改工作流
 
-修改本仓库里的文件，运行 `npm test`，并提高 `package.json` 里的 `version`。`README.md` 和 `README.zh-CN.md` 的内容要保持一致。使用者更新自己的克隆（或重装命令），再在每个装了技能的目录里运行 `linkdev update`。不要改安装出来的副本：`linkdev update` 会覆盖它们。
+修改本仓库里的文件，运行 `npm test`，并提高 `package.json` 里的 `version`。`README.md`（中文）和 `README.en.md` 的内容要保持一致。使用者更新自己的克隆（或重装命令），再在每个装了技能的目录里运行 `linkdev update`。不要改安装出来的副本：`linkdev update` 会覆盖它们。

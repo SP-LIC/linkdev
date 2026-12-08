@@ -9,7 +9,7 @@
     "bin",
     "skills",
     "README.md",
-    "README.zh-CN.md"
+    "README.en.md"
   ],
   "engines": {
     "node": ">=16"

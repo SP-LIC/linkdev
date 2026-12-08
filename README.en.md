@@ -1,6 +1,6 @@
 # linkdev: cross-end development workflow
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.md)
 
 > The client sends `count`. The server reads `num`. Both ends compile, both pass their own checks, and nobody notices until the two are connected.
 
@@ -250,4 +250,4 @@ When a project already has its own review criteria, test-case generation rules o
 
 ## Changing the workflow
 
-Edit the files in this repository, run `npm test`, and raise `version` in `package.json`. Keep `README.md` and `README.zh-CN.md` saying the same thing. Users update their clone (or reinstall the command) and run `linkdev update` in each directory where the skills are installed. Do not edit the installed copies: `linkdev update` overwrites them.
+Edit the files in this repository, run `npm test`, and raise `version` in `package.json`. Keep `README.md` (Chinese) and `README.en.md` saying the same thing. Users update their clone (or reinstall the command) and run `linkdev update` in each directory where the skills are installed. Do not edit the installed copies: `linkdev update` overwrites them.
