@@ -2,7 +2,7 @@
 
 - 状态：草案，待审阅
 - 日期：2026-12-06
-- 范围：本文只定义**通用层**（与具体项目、语言、框架无关）。dysj 项目层（工具、框架、路径）在读完服务器代码后另出文档。
+- 范围：本文只定义**通用层**（与具体项目、语言、框架无关）。具体项目的项目层（工具、框架、路径）在读完服务器代码后另出文档。
 - 存放说明：通用层最终会独立成插件仓库；在仓库建立之前，草案暂放在客户端仓库 `docs/fullstack-ai/` 下。
 
 ---
@@ -289,18 +289,18 @@ capabilities:
 | `fullstack-qa` | 汇总验证结果，生成第 10 节报告 |
 | `fullstack-retro` | 执行第 11 节复盘 |
 
-**项目层**（以 dysj 为例，待读完服务器代码后确定）：
+**项目层**（以某个项目为例，待读完服务器代码后确定）：
 
 | Skill / 文档 | 对应能力 |
 |---|---|
 | `server/AGENTS.md` | `server-impl` |
 | `client/AGENTS.md`（已有） | `client-impl` |
 | 示范模块文档 | `reference-module` |
-| `dysj-proto-export` | `contract-codegen` |
-| `dysj-config-export` | `data-codegen` |
-| `dysj-server-run` | `server-run` |
-| `dysj-qa-bot` | `e2e-test`、`e2e-scaffold` |
-| `dysj-unity-mcp` | `client-check`、`client-runtime` |
+| `<proj>-proto-export` | `contract-codegen` |
+| `<proj>-config-export` | `data-codegen` |
+| `<proj>-server-run` | `server-run` |
+| `<proj>-qa-bot` | `e2e-test`、`e2e-scaffold` |
+| `<proj>-unity-mcp` | `client-check`、`client-runtime` |
 | 兼容性、字段校验、影响分析脚本 | `contract-compat`、`server-check`、`impact-analysis` |
 
 > 说明：之前讨论中的 `proto-change`、`config-change`、`server-impl`、`client-impl` 在两层结构下不再是独立的通用 skill，而是通用流程中的阶段，由项目层的能力实现。

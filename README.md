@@ -160,7 +160,7 @@ linkdev init
 | `linkdev check [CHANGE_DIR] [--full \| --listed]` | 检查变更目录里的不一致，见下文 |
 | `linkdev state [CHANGE_DIR] [--save LABEL \| --since LABEL]` | 记录各仓库里没有提交的内容，或者和某次记录比较，见下文 |
 
-安装类命令只动名为 `linkdev` 和 `linkdev-*` 的技能目录，同一文件夹里的其他技能不受影响。
+安装类命令只动名为 `linkdev` 和 `linkdev-*` 的技能目录，同一文件夹里的其他技能不受影响。名字匹配但不是技能的目录（里面没有 `SKILL.md`，或者有 `linkdev.yaml`，例如默认就叫 `linkdev/` 的工作区）不会被替换或删除：`init` 和 `update` 遇到时报错退出，什么都不装；`remove` 遇到时跳过。
 
 **项目工作区。** 放 `linkdev.yaml` 的目录。默认是接入项目的那个仓库里的 `linkdev/`，和 `openspec/` 这类目录并列。如果同一个项目的另一个仓库里也要启动 AI 工具，在那里运行 `linkdev init --workspace <那个 linkdev 目录的路径>`；它会写一个只有一行的 `.linkdev-workspace` 链接，让技能找到同一份清单。AI 工具必须能访问工作区和每一端的目录。
 
@@ -169,7 +169,7 @@ linkdev init
 ## 检查变更
 
 ```
-linkdev check                 # 项目工作区里的每个变更
+linkdev check                 # 项目工作区和清单 spec.root 下 changes/ 里的每个变更
 linkdev check <change-dir>    # 一个变更：放 gates.md 的目录
 linkdev check --full          # 同时在每个仓库的每个文件里搜索 LINKDEV-TEMP
 linkdev check --listed        # 只在登记过的和未推送的文件里搜索 LINKDEV-TEMP
@@ -191,7 +191,7 @@ linkdev check --listed        # 只在登记过的和未推送的文件里搜索
 
 发现问题时退出码为 1。它不修改任何东西。
 
-**在哪里搜索 `LINKDEV-TEMP`。** 对 `linkdev.local.yaml` 里的每个仓库，它读这几类文件：与 `HEAD` 有差异的、未受管且没有被忽略的、上游分支还没有的提交改到的、台账的临时改动行里登记的。各仓库同时读取，每次运行只读一遍。读不了的文件会被跳过，例如被运行中的服务器占用的锁文件。
+**在哪里搜索 `LINKDEV-TEMP`。** 对 `linkdev.local.yaml` 里的每个仓库，它读这几类文件：与 `HEAD` 有差异的、未受管且没有被忽略的、上游分支还没有的提交改到的、台账的临时改动行里登记的。当前分支没有上游时，取任何远程跟踪分支都到不了的提交；仓库连远程跟踪分支都没有时，不读提交历史，并在输出里提示改用 `--full`。各仓库同时读取，每次运行只读一遍。读不了的文件会被跳过，例如被运行中的服务器占用的锁文件。
 
 | 模式 | 读哪些文件 | 能发现 |
 |---|---|---|

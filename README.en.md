@@ -160,7 +160,7 @@ linkdev init
 | `linkdev check [CHANGE_DIR] [--full \| --listed]` | Check a change directory for inconsistencies; see below |
 | `linkdev state [CHANGE_DIR] [--save LABEL \| --since LABEL]` | Record what the repositories hold uncommitted, or compare with a record; see below |
 
-The install commands touch only skill directories named `linkdev` and `linkdev-*`; other skills in the same folders are left alone.
+The install commands touch only skill directories named `linkdev` and `linkdev-*`; other skills in the same folders are left alone. A directory with such a name that is not a skill (it holds no `SKILL.md`, or it holds `linkdev.yaml`, like the workspace, which is called `linkdev/` by default) is never replaced or deleted: `init` and `update` stop with an error and install nothing, and `remove` leaves it in place.
 
 **The project workspace.** The directory holding `linkdev.yaml`. By default it is `linkdev/` in the repository where the project was onboarded, next to directories such as `openspec/`. If you also start an AI tool in another repository of the same project, run `linkdev init --workspace <path-to-that-linkdev-directory>` there; it writes a one-line `.linkdev-workspace` link so the skills find the same manifest. The AI tool must be able to reach the workspace and every end's directory.
 
@@ -169,7 +169,7 @@ For a tool without skill support, see `skills/linkdev/references/without-skills.
 ## Checking a change
 
 ```
-linkdev check                 # every change of the project's workspace
+linkdev check                 # every change under changes/ of the workspace and of spec.root in the manifest
 linkdev check <change-dir>    # one change: the directory holding gates.md
 linkdev check --full          # also search every file of every repository for LINKDEV-TEMP
 linkdev check --listed        # search only listed and unpushed files for LINKDEV-TEMP
@@ -191,7 +191,7 @@ It reads the change's files and reports, with file and line:
 
 The exit code is 1 when it finds problems. It changes nothing.
 
-**Where it looks for `LINKDEV-TEMP`.** In each repository of `linkdev.local.yaml` it reads the files that differ from `HEAD`, the untracked files that are not ignored, the files touched by commits the upstream branch does not have yet, and the files listed in the ledger's temporary-change rows. The repositories are read at the same time and once per run. A file that cannot be read, such as a lock file held by a running server, is skipped.
+**Where it looks for `LINKDEV-TEMP`.** In each repository of `linkdev.local.yaml` it reads the files that differ from `HEAD`, the untracked files that are not ignored, the files touched by commits the upstream branch does not have yet, and the files listed in the ledger's temporary-change rows. On a branch without an upstream it takes the commits that no remote-tracking branch reaches; in a repository without any remote-tracking branch it does not read the history and says so, pointing to `--full`. The repositories are read at the same time and once per run. A file that cannot be read, such as a lock file held by a running server, is skipped.
 
 | Mode | Files read | Finds |
 |---|---|---|

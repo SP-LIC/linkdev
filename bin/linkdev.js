@@ -45,18 +45,21 @@ DIR defaults to the current directory: the one where you start your AI tool.
            already exists in DIR (.claude, .agents); if none exists, for both.
            --target adds any other skills directory (relative to DIR or absolute).
            --workspace links DIR to a project workspace that lives elsewhere.
+           A directory named linkdev or linkdev-* is replaced only when it is a skill
+           (it holds SKILL.md and no ${MANIFEST}); otherwise nothing is installed.
            Also makes sure the workspace's .gitignore lists ${LOCAL}.
   update   Reinstall the current version wherever linkdev is already installed in DIR.
   status   Show what is installed in DIR and whether the project workspace is found.
   remove   Remove the linkdev skills, and the workspace link, from DIR.
-  check    Check one change directory (the one holding gates.md), or every change of
-           the workspace when run elsewhere. Reports wording that a decision replaced
+  check    Check one change directory (the one holding gates.md), or, when run elsewhere,
+           every change under changes/ of the workspace and of spec.root in ${MANIFEST}. Reports wording that a decision replaced
            but that is still present, ledger IDs referenced but not defined, gates
            ticked over unticked tasks, temporary changes not removed and LINKDEV-TEMP
            markers left in the repositories, JSON that does not parse, and open
            questions. Exit code 1 when it finds problems.
            The marker search reads the files that differ from HEAD, untracked files,
-           files in commits not yet pushed, and files listed in the ledger. --full
+           files in commits not yet pushed (on a branch without an upstream: in commits no
+           remote-tracking branch reaches), and files listed in the ledger. --full
            searches every file of every repository instead: slower, and the only way
            to find a marker that was committed and pushed without a ledger entry.
            --listed skips the files that differ from HEAD and the untracked files:
@@ -111,14 +114,38 @@ function copyDir(from, to) {
   }
 }
 
+/**
+ * Why a directory named like a linkdev skill is not one, or null when it is. The default workspace is
+ * itself called linkdev/, so the name alone never allows a directory to be replaced or deleted.
+ */
+function notASkill(dir) {
+  if (isFile(path.join(dir, MANIFEST))) return 'it holds ' + MANIFEST + ' and looks like a project workspace, not a skill';
+  if (!isFile(path.join(dir, 'SKILL.md'))) return 'it holds no SKILL.md and is not a linkdev skill';
+  return null;
+}
+
+/** The directories in dest named like a linkdev skill, each with the reason it is not one (null for a skill). */
+function namedLikeSkills(dest) {
+  if (!isDir(dest)) return [];
+  return fs.readdirSync(dest).filter((name) => isLinkdevSkill(name) && isDir(path.join(dest, name)))
+    .map((name) => ({ dir: path.join(dest, name), why: notASkill(path.join(dest, name)) }));
+}
+
+/** Stops before anything is installed when an install would replace a directory that is not a skill. */
+function checkTargets(targets) {
+  const blocked = targets.flatMap(namedLikeSkills).filter((d) => d.why);
+  if (blocked.length === 0) return;
+  fail('nothing was installed. Installing would replace ' + blocked.map((d) => d.dir + ', but ' + d.why).join('; ') +
+    '. Install into a skills directory, for example --target .claude/skills, or move that directory away.');
+}
+
 function installInto(dest) {
   fs.mkdirSync(dest, { recursive: true });
   // Replace only linkdev skills, so skills removed upstream do not linger
   // and other skills in the same directory are left alone.
-  for (const name of fs.readdirSync(dest)) {
-    if (isLinkdevSkill(name) && isDir(path.join(dest, name))) {
-      fs.rmSync(path.join(dest, name), { recursive: true, force: true });
-    }
+  for (const d of namedLikeSkills(dest)) {
+    if (d.why) fail(d.dir + ' would be replaced, but ' + d.why);
+    fs.rmSync(d.dir, { recursive: true, force: true });
   }
   for (const name of skillNames()) copyDir(path.join(SKILLS, name), path.join(dest, name));
   fs.writeFileSync(path.join(dest, MARKER), version() + '\n');
@@ -267,6 +294,7 @@ function cmdInit(args) {
     targets = (existing.length ? existing : Object.values(TOOLS)).map((rel) => path.join(base, rel));
   }
   const ws = args.workspace ? resolveWorkspaceArg(args.workspace) : null;
+  checkTargets(targets);
   for (const dest of targets) installInto(dest);
   if (ws) writePointer(base, ws);
   const found = findWorkspace(base);
@@ -286,6 +314,7 @@ function cmdUpdate(args) {
   const base = baseDir(args.dir);
   const targets = installedTargets(base);
   if (targets.length === 0) fail('linkdev is not installed in ' + base + '; run linkdev init first');
+  checkTargets(targets);
   for (const dest of targets) installInto(dest);
   const found = findWorkspace(base);
   if (found.dir) ensureLocalIgnored(found.dir);
@@ -308,10 +337,9 @@ function cmdRemove(args) {
   const base = baseDir(args.dir);
   const targets = installedTargets(base);
   for (const dest of targets) {
-    for (const name of fs.readdirSync(dest)) {
-      if (isLinkdevSkill(name) && isDir(path.join(dest, name))) {
-        fs.rmSync(path.join(dest, name), { recursive: true, force: true });
-      }
+    for (const d of namedLikeSkills(dest)) {
+      if (d.why) console.log('left ' + d.dir + ' in place: ' + d.why);
+      else fs.rmSync(d.dir, { recursive: true, force: true });
     }
     fs.rmSync(path.join(dest, MARKER), { force: true });
     console.log('removed linkdev from ' + dest);
@@ -379,6 +407,7 @@ function untrackedFiles(dir, out) {
  * The files of a repository that can hold a temporary change which is not part of the pushed history:
  * files touched by commits the upstream branch does not have yet and, with worktree, files that differ
  * from HEAD and untracked files that are not ignored. Null when the repository cannot be read.
+ * The list carries unpushedUnknown when it could not be told which commits are not pushed.
  */
 async function changedFiles(repo, worktree) {
   const [status, cdup, ahead] = await Promise.all([
@@ -399,8 +428,26 @@ async function changedFiles(repo, worktree) {
     if (name.endsWith('/')) untrackedFiles(path.resolve(root, name), files);
     else files.push(path.resolve(root, name));
   }
-  if (ahead.code === 0) {
-    for (const name of ahead.out.split('\0')) if (name) files.push(path.resolve(root, name));
+  let unpushed = ahead;
+  if (ahead.code !== 0) {
+    // No upstream (a new branch, a detached HEAD): the commits that no remote-tracking branch reaches.
+    const [head, remotes] = await Promise.all([
+      git(repo, ['rev-parse', '--verify', '-q', 'HEAD']),
+      git(repo, ['for-each-ref', '--count=1', '--format=%(refname)', 'refs/remotes']),
+    ]);
+    if (head.code !== 0) {
+      unpushed = { code: 0, out: '' }; // nothing is committed yet
+    } else if (remotes.code === 0 && remotes.out.trim()) {
+      unpushed = await git(repo, ['log', '--format=', '--name-only', '-z', 'HEAD', '--not', '--remotes', '--', '.']);
+    } else {
+      files.unpushedUnknown = true; // without a remote-tracking branch every commit would count: the history is not read
+    }
+  }
+  if (unpushed.code === 0) {
+    for (const item of unpushed.out.split('\0')) {
+      const name = item.replace(/^[\r\n]+/, '');
+      if (name) files.push(path.resolve(root, name));
+    }
   }
   return files;
 }
@@ -439,7 +486,9 @@ async function markerFiles(repo, mode, extra) {
   const changed = await changedFiles(repo, mode !== 'listed');
   if (changed === null) return null;
   const candidates = new Set(changed.concat(extra || []).filter((f) => !f.endsWith('.md') && inside(f, repo)));
-  return filesWithMarker(Array.from(candidates));
+  const found = await filesWithMarker(Array.from(candidates));
+  found.unpushedUnknown = Boolean(changed.unpushedUnknown);
+  return found;
 }
 
 function inside(file, dir) {
@@ -818,6 +867,10 @@ function checkChange(dir, scans) {
         notes.push('could not scan ' + key + ' for ' + TEMP_MARKER + ' (not a git repository here, or git is not available)');
         continue;
       }
+      if (files.unpushedUnknown) {
+        notes.push('could not tell which commits of ' + key + ' are not pushed (its branch has no upstream and the repository has no remote-tracking branch): ' +
+          'committed files were not searched for ' + TEMP_MARKER + '; run linkdev check --full');
+      }
       for (const file of files) {
         if (inside(file, ws)) continue; // workflow documents mention the marker by name
         const shown = key + '/' + path.relative(repo, file).split(path.sep).join('/');
@@ -899,6 +952,38 @@ function checkChange(dir, scans) {
   return problems.length;
 }
 
+/**
+ * The directory "root" under "spec" in the manifest names, the one whose changes/ holds the changes:
+ * { dir }, { hint } when it cannot be used, {} when the manifest names none.
+ */
+function specRoot(ws) {
+  const file = path.join(ws, MANIFEST);
+  if (!isFile(file)) return {};
+  let inSpec = false;
+  let raw = '';
+  for (const line of fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (/^spec:\s*(#.*)?$/.test(line)) { inSpec = true; continue; }
+    if (!inSpec) continue;
+    if (/^[^\s#]/.test(line)) break; // the next top-level key
+    const m = /^\s+root:\s*(.*)$/.exec(line);
+    if (m) { raw = m[1].replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, ''); break; }
+  }
+  if (!raw) return {};
+  const repoPaths = readLocalPaths(ws);
+  const missing = [];
+  const resolved = raw.replace(/\{([A-Za-z0-9_-]+)\}/g, (all, key) => {
+    if (key === 'workspace') return ws;
+    if (repoPaths[key]) return repoPaths[key];
+    missing.push(key);
+    return all;
+  });
+  const where = 'spec.root in ' + path.join(ws, MANIFEST) + ' is "' + raw + '"';
+  if (missing.length) return { hint: where + ', but ' + LOCAL + ' gives no path for ' + missing.join(', ') + ': the changes under it were not looked for' };
+  const dir = path.resolve(ws, resolved);
+  if (!isDir(dir)) return { hint: where + ', but ' + dir + ' does not exist: the changes under it were not looked for' };
+  return { dir };
+}
+
 async function cmdCheck(args) {
   const base = baseDir(args.dir);
   let changes = [];
@@ -906,9 +991,15 @@ async function cmdCheck(args) {
     changes = [base];
   } else {
     const roots = [];
-    if (isDir(path.join(base, 'changes'))) roots.push(path.join(base, 'changes'));
+    const addRoot = (dir) => { const full = path.resolve(dir, 'changes'); if (isDir(full) && !roots.includes(full)) roots.push(full); };
+    addRoot(base);
     const found = findWorkspace(base);
-    if (found.dir && isDir(path.join(found.dir, 'changes'))) roots.push(path.join(found.dir, 'changes'));
+    if (found.dir) {
+      addRoot(found.dir);
+      const spec = specRoot(found.dir);
+      if (spec.dir) addRoot(spec.dir);
+      if (spec.hint) console.log('note     ' + spec.hint);
+    }
     for (const root of roots) {
       for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
         const dir = path.join(root, entry.name);
@@ -932,6 +1023,7 @@ async function cmdCheck(args) {
 /* ------------------------------------------------------------------ state */
 
 const STATE_LABEL = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const COMMIT = /^[0-9a-f]{40,64}$/; // a record travels with the workspace: only a full hash from it is handed to git
 
 function sha1(file) {
   return new Promise((resolve) => {
@@ -1094,7 +1186,15 @@ async function cmdState(args) {
   for (const repo of repos) {
     const old = then.repos.get(repo.key);
     const tree = await read(repo);
-    if (old) for (const name of Array.from(old.files.keys())) if (ignored(repo.key, name)) old.files.delete(name);
+    if (old && old.head !== 'none' && old.head !== 'unreadable' && !COMMIT.test(old.head)) {
+      console.log(repo.key + ': cannot compare (the saved state holds "' + old.head.slice(0, 40) + '" where a commit is expected: the record is damaged)');
+      continue;
+    }
+    if (old) {
+      for (const name of Array.from(old.files.keys())) {
+        if (ignored(repo.key, name) || !inside(path.resolve(repo.path, name), repo.path)) old.files.delete(name);
+      }
+    }
     if (!old || old.head === 'unreadable' || !tree) {
       console.log(repo.key + ': cannot compare (' + (!old ? 'not in the saved state' : !tree ? 'cannot be read now' : 'could not be read when the state was saved') + ')');
       continue;
@@ -1102,7 +1202,9 @@ async function cmdState(args) {
     const moved = old.head !== tree.head;
     console.log(repo.key + ': HEAD ' + (moved ? 'moved ' + old.head.slice(0, 10) + ' -> ' + tree.head.slice(0, 10) : 'unchanged (' + tree.head.slice(0, 10) + ')'));
     let committed = [];
-    if (moved) {
+    if (moved && !(COMMIT.test(old.head) && COMMIT.test(tree.head))) {
+      console.log('  cannot list what the commits changed: the repository had no commit ' + (old.head === 'none' ? 'when the state was saved' : 'to compare with'));
+    } else if (moved) {
       const d = await git(repo.path, ['diff', '--name-only', '-z', old.head, tree.head, '--', '.']);
       if (d.code !== 0) console.log('  cannot list what the commits changed: ' + old.head.slice(0, 10) + ' is not known here any more');
       else {

@@ -166,6 +166,37 @@ test('bad arguments fail without installing anything', () => {
   assert(run(dir, 'bogus').code === 1, 'unknown command accepted');
 });
 
+test('init and update refuse to replace a directory that is not a skill, and remove leaves it alone', () => {
+  const dir = path.join(TMP, 'ws-as-target');
+  const exists = (...parts) => fs.existsSync(path.join(dir, ...parts));
+  write(path.join(dir, 'linkdev', 'linkdev.yaml'), 'version: 1\n');
+  write(path.join(dir, 'linkdev', 'changes', 'demo', 'gates.md'), '- [ ] G2 a\n');
+  let r = run(dir, 'init', '--tools', 'claude', '--target', '.');
+  assert(r.code === 1, 'a workspace was accepted as a place to install into\n' + r.out);
+  has(r.out, 'looks like a project workspace');
+  assert(exists('linkdev', 'linkdev.yaml') && exists('linkdev', 'changes', 'demo', 'gates.md'), 'the workspace was deleted');
+  assert(!exists('linkdev', 'SKILL.md') && !exists('linkdev-qa') && !exists('.linkdev-version') && !exists('.claude'), 'something was installed');
+
+  // a reinstall over an older install still replaces it
+  assert(run(dir, 'init', '--target', 'tools/skills').code === 0, 'install into a skills directory failed');
+  write(path.join(dir, 'tools', 'skills', 'linkdev', 'stale.md'), 'old\n');
+  r = run(dir, 'init', '--target', 'tools/skills');
+  assert(r.code === 0, r.out);
+  assert(!exists('tools', 'skills', 'linkdev', 'stale.md') && exists('tools', 'skills', 'linkdev', 'SKILL.md'), 'the older install was not replaced');
+
+  assert(run(dir, 'init', '--tools', 'claude').code === 0, 'install failed');
+  write(path.join(dir, '.claude', 'skills', 'linkdev-notes', 'readme.md'), 'mine\n');
+  r = run(dir, 'update');
+  assert(r.code === 1, 'update replaced a directory that is not a skill\n' + r.out);
+  has(r.out, 'linkdev-notes');
+  assert(exists('.claude', 'skills', 'linkdev-notes', 'readme.md'), 'update deleted a directory that is not a skill');
+  r = run(dir, 'remove');
+  assert(r.code === 0, r.out);
+  has(r.out, 'left');
+  assert(exists('.claude', 'skills', 'linkdev-notes', 'readme.md'), 'remove deleted a directory that is not a skill');
+  assert(!exists('.claude', 'skills', 'linkdev', 'SKILL.md'), 'remove left the skills in place');
+});
+
 /* ------------------------------------------------------------ check */
 
 const change = path.join(repo, 'linkdev', 'changes', 'demo');
@@ -361,6 +392,48 @@ test('the marker search reads changed, untracked, unpushed and listed files; --f
   fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
 });
 
+test('the marker search finds committed markers on a branch without an upstream, and says so when it cannot tell', () => {
+  if (!HAS_GIT) return;
+  const commit = (cwd) => {
+    git(cwd, 'add', '-A');
+    const r = git(cwd, '-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'x');
+    assert(r.status === 0, 'commit failed: ' + r.stderr);
+  };
+  const origin = path.join(TMP, 'origin-feature');
+  const code = path.join(TMP, 'cloned-feature');
+  fs.mkdirSync(origin, { recursive: true });
+  git(origin, 'init', '-q');
+  write(path.join(origin, 'pushed.cs'), 'int a = 1; // LINKDEV-TEMP\n');
+  commit(origin);
+  assert(git(TMP, 'clone', '-q', origin, code).status === 0, 'clone failed');
+  assert(git(code, 'checkout', '-q', '-b', 'feature').status === 0, 'checkout failed');
+  write(path.join(code, 'sub', 'committed.cs'), 'int b = 1; // LINKDEV-TEMP\n');
+  commit(code);
+  const local = path.join(repo, 'linkdev', 'linkdev.local.yaml');
+  write(local, 'paths:\n  client: ' + code.split(path.sep).join('/') + '\n');
+  setUpChange();
+  for (const mode of [[], ['--listed']]) {
+    const r = run(change, 'check', ...mode);
+    has(r.out, 'client/sub/committed.cs contains LINKDEV-TEMP and is not listed');
+    lacks(r.out, 'client/pushed.cs');
+    lacks(r.out, 'could not tell which commits');
+  }
+
+  const solo = path.join(TMP, 'no-remote');
+  fs.mkdirSync(solo, { recursive: true });
+  git(solo, 'init', '-q');
+  write(path.join(solo, 'committed.cs'), 'int c = 1; // LINKDEV-TEMP\n');
+  commit(solo);
+  write(local, 'paths:\n  client: ' + solo.split(path.sep).join('/') + '\n');
+  let r = run(change, 'check');
+  has(r.out, 'could not tell which commits of client are not pushed');
+  lacks(r.out, 'client/committed.cs');
+  r = run(change, 'check', '--full');
+  has(r.out, 'client/committed.cs contains LINKDEV-TEMP');
+  lacks(r.out, 'could not tell which commits');
+  fs.rmSync(local);
+});
+
 test('a file that cannot be read does not stop the marker search', () => {
   if (!HAS_GIT || process.platform === 'win32' || process.getuid() === 0) return;
   const code = path.join(TMP, 'locked-code');
@@ -496,6 +569,17 @@ test('state records what is not committed and lists what differs since', () => {
   has(r.out, 'HEAD unchanged');
   has(r.out, 'no file differs from the saved state; 2 recorded file(s) unchanged, 2 of them not committed');
 
+  // a record is shared with the workspace: what it holds is not trusted
+  const victim = path.join(TMP, 'victim.txt');
+  write(victim, 'keep\n');
+  write(path.join(change, 'evidence', 'state-bad.txt'),
+    saved.replace(/^(repo\tclient\t)[0-9a-f]{40}/m, '$1--output=' + victim.split(path.sep).join('/')) + 'da39a3ee5e6b4b0d3255bfef95601890afd80709\t../victim.txt\n');
+  r = run(change, 'state', '--since', 'bad');
+  assert(fs.readFileSync(victim, 'utf8') === 'keep\n', 'a value from the state file reached git and overwrote a file');
+  has(r.out, 'client: cannot compare');
+  lacks(r.out, 'victim.txt');
+  fs.rmSync(path.join(change, 'evidence', 'state-bad.txt'));
+
   write(path.join(code, 'a.cs'), 'three\n');
   fs.rmSync(path.join(code, 'b.cs'));
   write(path.join(code, 'c.cs'), 'two\n');
@@ -521,6 +605,31 @@ test('state records what is not committed and lists what differs since', () => {
   write(path.join(repo, 'linkdev', 'linkdev.yaml'), 'version: 1\n');
   fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
   fs.rmSync(path.join(change, 'evidence'), { recursive: true });
+});
+
+test('check without arguments looks for changes under spec.root of the manifest', () => {
+  const base = path.join(TMP, 'spec-root');
+  const manifest = path.join(base, 'linkdev', 'linkdev.yaml');
+  const feat = path.join(base, 'openspec', 'changes', 'feat');
+  write(manifest, 'version: 1\nspec:\n  engine: openspec\n  root: "{workspace}/../openspec"   # next to the workspace\nqa:\n  root: nowhere\n');
+  write(path.join(feat, 'gates.md'), '- [x] G9 a\n- [x] G11 b\n');
+  write(path.join(feat, 'ledger.md'), ['# Ledger', '## Issues', '| ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by |',
+    '|---|---|---|---|---|---|---|---|', '| I-1 | blocking | review 1 | Broken | a.cs:1 | client | open | |', ''].join('\n'));
+  let r = run(base, 'check');
+  assert(r.code === 1, 'the change under spec.root was not checked\n' + r.out);
+  has(r.out, 'blocking issue I-1 is open, but G11 is ticked');
+  assert((r.out.match(/^feat: /gm) || []).length === 1, 'the change was checked more than once\n' + r.out);
+
+  write(manifest, 'version: 1\nspec:\n  root: "{server}/specs"\n');
+  r = run(base, 'check');
+  assert(r.code === 0, r.out);
+  has(r.out, 'gives no path for server');
+  write(manifest, 'version: 1\nspec:\n  root: ../missing\n');
+  r = run(base, 'check');
+  has(r.out, 'does not exist');
+  write(manifest, 'version: 1\n');
+  r = run(base, 'check');
+  assert(r.code === 0 && r.out.trim() === 'no changes to check', 'a manifest without spec.root changed the output\n' + r.out);
 });
 
 test('check outside any project fails, and a workspace without changes does not', () => {
