@@ -426,6 +426,103 @@ test('check reads report headers and requires a report behind every closed issue
   for (const f of ['review-code.md', 'acceptance.md', 'qa-report.md']) fs.rmSync(path.join(change, f));
 });
 
+test('check knows withdrawn issues, QA defects closed by a review, unfinished rounds and amendments after a passed gate', () => {
+  setUpChange();
+  const issue = (raised, status, closedBy) => LEDGER.replace('| I-1 | blocking | review 1 | Reward sent twice | a.cs:10 | client | fixed | |',
+    '| I-1 | blocking | ' + raised + ' | Reward sent twice | a.cs:10 | client | ' + status + ' | ' + closedBy + ' |');
+  const ledgerFile = path.join(change, 'ledger.md');
+  write(ledgerFile, issue('review 1', 'withdrawn', ''));
+  let out = run(change, 'check').out;
+  has(out, 'issue I-1 is withdrawn but names no report or decision under "Closed by"');
+  lacks(out, 'has status');
+  write(ledgerFile, issue('review 1', 'withdrawn', 'review-code.md round 2'));
+  lacks(run(change, 'check').out, 'is withdrawn but');
+  write(ledgerFile, issue('QA round 1', 'closed', 'review-code.md round 3'));
+  has(run(change, 'check').out, 'issue I-1 was raised by QA and is closed by review-code.md alone');
+  write(ledgerFile, issue('QA round 1', 'closed', 'review-code.md round 3, then qa-report.md round 2'));
+  lacks(run(change, 'check').out, 'was raised by QA');
+
+  const report = (round, date) => '---\nstage: review-code\nverdict: pass\nround: ' + round + '\nindependent: true\nby: a new session\ndate: ' + date +
+    '\n---\n# Code review\n## 7. Suggestions\n## Answers of 2026-01-09\n## Round 1\n## Round 2 (review of a fix)\n';
+  write(path.join(change, 'review-code.md'), report(1, '2026-01-10'));
+  has(run(change, 'check').out, 'review-code.md has a section for round 2 but its header describes round 1');
+  write(path.join(change, 'review-code.md'), report(2, '2026-01-10'));
+  lacks(run(change, 'check').out, 'has a section for round');
+  write(path.join(change, 'review-code.md'), report(1, '2026-01-10').replace('verdict: pass', 'verdict: <pass | conditional | fail>'));
+  has(run(change, 'check').out, 'review-code.md has no verdict in its header yet');
+  write(path.join(change, 'review-code.md'), report(2, '2026-01-10'));
+  const decided = (date) => LEDGER.replace('relative path | owner |', 'relative path | owner, ' + date + ' |');
+  write(ledgerFile, decided('2026-01-11'));
+  has(run(change, 'check').out, 'D-1 (amendment) dated after the latest round of review-code.md (2026-01-10) while G9 is ticked');
+  write(ledgerFile, decided('2026-01-10'));
+  lacks(run(change, 'check').out, 'dated after the latest round');
+  fs.rmSync(path.join(change, 'review-code.md'));
+});
+
+test('state records what is not committed and lists what differs since', () => {
+  if (!HAS_GIT) return;
+  const code = path.join(TMP, 'state-code');
+  fs.mkdirSync(code, { recursive: true });
+  git(code, 'init', '-q');
+  const commit = (...files) => {
+    git(code, 'add', ...files);
+    const r = git(code, '-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'x');
+    assert(r.status === 0, 'commit failed: ' + r.stderr);
+  };
+  for (const name of ['a.cs', 'b.cs', 'c.cs']) write(path.join(code, name), 'one\n');
+  commit('-A');
+  write(path.join(repo, 'linkdev', 'linkdev.local.yaml'), 'paths:\n  client: ' + code.split(path.sep).join('/') + '\n');
+  setUpChange();
+  has(run(change, 'state').out, 'no saved state');
+  write(path.join(code, 'a.cs'), 'two\n');
+  write(path.join(code, 'new', 'n.cs'), 'one\n');
+  write(path.join(code, 'logs', 'today.log'), 'noise\n');
+  write(path.join(code, 'local.ini'), 'secret\n');
+  write(path.join(repo, 'linkdev', 'linkdev.yaml'), 'version: 1\nintegration:\n  state_ignore:\n    - client/logs/   # runtime output\n    - "client/local.ini"\nqa:\n  automation: none\n');
+  let r = run(change, 'state', '--save', 'qa-1');
+  assert(r.code === 0, r.out);
+  has(r.out, '2 file(s) not committed');
+  assert(fs.existsSync(path.join(change, 'evidence', 'state-qa-1.txt')), 'state file not written');
+  const saved = fs.readFileSync(path.join(change, 'evidence', 'state-qa-1.txt'), 'utf8');
+  assert(!saved.includes('today.log') && !saved.includes('local.ini'), 'ignored files were recorded');
+  write(path.join(code, 'logs', 'today.log'), 'more noise\n');
+  has(run(change, 'state').out, 'qa-1');
+  assert(run(change, 'state', '--save', 'qa-1').code === 1, 'a saved state was overwritten');
+  assert(run(change, 'state', '--save', 'bad label').code === 1, 'bad label accepted');
+  assert(run(change, 'state', '--since', 'missing').code === 1, 'missing state accepted');
+  assert(run(change, 'check', '--save', 'x').code === 1, '--save accepted by check');
+  assert(run(change, 'state', '--save', 'x', '--since', 'y').code === 1, '--save and --since accepted together');
+  r = run(change, 'state', '--since', 'qa-1');
+  has(r.out, 'HEAD unchanged');
+  has(r.out, 'no file differs from the saved state; 2 recorded file(s) unchanged, 2 of them not committed');
+
+  write(path.join(code, 'a.cs'), 'three\n');
+  fs.rmSync(path.join(code, 'b.cs'));
+  write(path.join(code, 'c.cs'), 'two\n');
+  commit('c.cs');
+  r = run(change, 'state', '--since', 'qa-1');
+  has(r.out, 'HEAD moved');
+  has(r.out, 'changed    a.cs');
+  has(r.out, 'deleted    b.cs');
+  has(r.out, 'committed  c.cs');
+  lacks(r.out, 'n.cs');
+  has(r.out, '3 file(s) differ from the saved state; 1 recorded file(s) unchanged, 1 of them not committed');
+
+  write(path.join(code, 'a.cs'), 'two\n');
+  write(path.join(code, 'b.cs'), 'one\n');
+  commit('-A');
+  r = run(change, 'state', '--since', 'qa-1');
+  lacks(r.out, 'a.cs');
+  has(r.out, '2 recorded file(s) unchanged, 0 of them not committed');
+  has(r.out, 'committed  c.cs');
+  lacks(r.out, 'today.log');
+  write(path.join(repo, 'linkdev', 'linkdev.yaml'), 'version: 1\nstate_ignore: [client/logs/, client/local.ini]\n');
+  lacks(run(change, 'state', '--since', 'qa-1').out, 'local.ini');
+  write(path.join(repo, 'linkdev', 'linkdev.yaml'), 'version: 1\n');
+  fs.rmSync(path.join(repo, 'linkdev', 'linkdev.local.yaml'));
+  fs.rmSync(path.join(change, 'evidence'), { recursive: true });
+});
+
 test('check outside any project fails, and a workspace without changes does not', () => {
   assert(run(TMP, 'check').code === 1, 'expected failure outside a project');
   const empty = path.join(TMP, 'empty');

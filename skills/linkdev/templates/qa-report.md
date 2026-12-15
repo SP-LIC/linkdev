@@ -11,16 +11,17 @@ waived: none
 
 # QA report - <change-name>
 
-The header describes the latest round. Add a new "Round" section for each round; keep earlier rounds.
+The header describes the latest finished round and is updated when a round ends. Add a new "Round" section when a round starts; keep earlier rounds.
 
 ## Round 1
 
 ### Environment
 
-- Kind of round: <first | regression after I-n: the scope the review of the fix set, and whether every P0 case ran | every P0 case after the last fix>
+- Kind of round: <first | regression after I-n or after amendment D-n: the scope the review of the fix set, and whether every P0 case ran | every P0 case after the last fix>
 - Brief received: <the brief this stage was started with, word for word>
 - Time budget, and time taken:
 - Version of each end, and whether generated output matches the contract source:
+- State: <the label saved with `linkdev state --save` when the round started; what `linkdev state --since` listed before it ended>
 - Environment and accounts used: <which account for which cases; who confirmed the environment was free>
 - Noise handled: <known errors ignored, popups closed, and so on>
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
@@ -40,11 +41,11 @@ Counted over cases not covered by a waiver or deferral.
 
 ### Results
 
-One row per executed case. Evidence files go in `evidence/`.
+One row per executed case, written when the case finishes. Evidence files go in `evidence/`.
 
 | Case ID | Execution | Result | Evidence |
 |---|---|---|---|
-| | automatic / semi-automatic / manual | passed / failed / cannot execute | <the value read or the log excerpt, in words; a file in evidence/ only where words cannot carry it; "injected" when judged by injection> |
+| | automatic / semi-automatic / manual | passed / failed / cannot execute | <the value read or the log excerpt, in words; a file in evidence/ only where words cannot carry it; "injected" when judged by injection, "stand-in" when an end that is not there yet was stood in for> |
 
 ### Ledger entries from this round
 

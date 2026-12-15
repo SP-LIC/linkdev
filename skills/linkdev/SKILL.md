@@ -43,7 +43,7 @@ When a change starts, choose by the conditions in `references/light-path.md`, te
    Read `linkdev.yaml` there. `{workspace}` in the manifest means this directory. If the workspace has an `AGENTS.md`, read it too: it holds the project's own conventions for this workflow.
 3. Read `linkdev.local.yaml` in the workspace: where each repository is on this machine, and what this machine cannot do. If the file is missing, or a path in it does not exist here, follow the "Machine setup" section of `linkdev-onboard`, then continue.
 4. Check the current environment as described under "Environment and commands" in `references/procedures.md`. If a verification means marked `required:` is not connected, tell the owner now rather than when it is first needed. If a means that has a `fallback:` entry is not connected, say that the fallback will be used and what it will leave unverified.
-5. If the owner named a change, read the "Now" block and checklist of its `gates.md` and the open questions at the top of its `ledger.md`. If not, list the changes in progress under `changes/` in `spec.root` and let the owner choose; if there are none, start from intake or proposal.
+5. If the owner named a change, read the "Now" block and checklist of its `gates.md` and the open questions at the top of its `ledger.md`. For a change already in progress, do the checks under "Taking up a change again" in `references/procedures.md` before continuing it. If not, list the changes in progress under `changes/` in `spec.root` and let the owner choose; if there are none, start from intake or proposal.
 6. Tell the owner the current stage, the verdict of the previous gate, the open questions, and what comes next.
 
 ## Stages of the full path
@@ -78,15 +78,16 @@ This session, the one the owner talks to, is the entry session. It alone starts 
 
 ## Going back
 
-- A review or QA fails: fix in the entry session, then re-verify in a fresh context, limited to what the principles say. Do not restart the whole flow.
-- The contract must change after G5: follow "Changing the contract after confirmation" in `references/procedures.md`.
+- A review or QA fails: fix in the entry session, then re-verify in a fresh context, limited to what the principles say. Do not restart the whole flow. When the rounds do not converge, or the fixer disagrees with an issue, see "Fixing and re-verifying" in `references/procedures.md`.
+- What the owner confirmed must change after G5, or a new version of the requirement arrives: follow "Changing what was confirmed" in `references/procedures.md`.
+- An end cannot be changed now, or the owner stops the change: see "An end that cannot be changed now" and "Stopping a change" in `references/procedures.md`.
 - A light-path change outgrows the light path: switch as `references/light-path.md` describes.
 - A check cannot be done: ask the owner once, record a waiver or deferral, and continue. Tick a gate only when its condition is met or covered that way.
 
 ## Reference
 
 - `references/principles.md`: shared principles, the ledger, sessions, waivers, severity, verdicts. Read at the start of every stage
-- `references/procedures.md`: environment and commands, verification without code changes, fixing and re-verifying, contract amendments, keeping a round short, conventions the owner sets, work done ahead of a gate. Read the section a stage points to
+- `references/procedures.md`: environment and commands, verification without code changes, fixing and re-verifying, the state a round ran against, changing what was confirmed, an end that cannot be changed now, keeping a round short, conventions the owner sets, work done ahead of a gate, taking up a change again, stopping a change. Read the section a stage points to
 - `references/light-path.md`: when to take the light path and how it differs
 - `references/change-layout.md`: change directory, gate tags, report header, IDs, consistency check
 - `references/without-skills.md`: how to follow the workflow in a tool without skill support

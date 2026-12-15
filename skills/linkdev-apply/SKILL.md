@@ -30,9 +30,9 @@ Commands in the manifest come in four forms; handle them as described under "Env
 
 ## 1. Contract rollout (G6)
 
-1. Change the contract source exactly as `contract.md` says: nothing more, nothing less.
+1. Check again that every identifier the change allocates is still free in the latest version of its source: someone else may have taken one since the proposal. Where the project has a way to reserve one, use it now with the owner's agreement. Then change the contract source exactly as `contract.md` says: nothing more, nothing less.
 2. Run generation for every end.
-3. Inspect the generated output: additions and changes match `contract.md`; nothing unexpected changed.
+3. Inspect the generated output: additions and changes match `contract.md`; nothing unexpected changed. Build each end. Where the contract changed or removed something existing code uses, that end does not build until its code is adapted: list the places under this section's verification task and add them to the first task of that end's section, which restores the build.
 4. Check, by the manifest's `contract.version_stamp`, that every end's output matches the contract source. If the project has no such check, record the contract source version each end was generated from. If the check reports mismatches outside this change, tell the owner; do not handle them yourself.
 
 Generated output and anything under an end's `readonly_paths` must not be edited by hand. If the generated result is wrong, fix the contract source or the generator's input.
@@ -69,18 +69,22 @@ Issues from code review, defects from QA, and issues from acceptance on the ligh
 2. A fix after code review is re-verified by a fresh context, limited to the issues and the diff of the fix.
 3. A fix after QA is first reviewed as a diff by a fresh context, then covered by QA regression.
 4. This session does not start those stages in a chain. Report to the owner what is fixed and which stage must run next, or start that one stage if the tool allows and wait for it.
+5. An issue this session holds to be no problem, and an issue that keeps coming back, are handled as "When the fixer disagrees" and "When it does not converge" there say. Do not withdraw an issue yourself.
 
 ## Delivery
 
 The tasks tagged `[G11]` are prepared here and finished at archive.
 
 - Do not commit unless the owner asks. When they ask, list for each repository what goes into the commit, following that end's `commit` conventions.
+- Before the commits, bring each repository and the contract source up to date as far as its conventions and the manifest's `constraints` allow, check the allocated identifiers once more, rerun `contract.version_stamp` and build each end. A clash is an issue; changing an identifier is an amendment. A file of this change that the update altered was changed after it was tested: have it reviewed as a fix is.
+- Commit in the manifest's `order`, the contract source first. Then run `linkdev state --since` with the label of the last passing round and tell the owner which files differ from what was tested, and which repository is not committed yet, with what someone who has only the others will meet. A repository that cannot be committed now is the owner's call: wait for it, or commit the others and defer it with a `W-n`.
 - State what the code depends on that is not in any repository and must ship with it: config data, remote config, published resources, feature switches (`delivery.outside_repositories`). Code committed without what it depends on does nothing visible; say so plainly.
 - Remove every temporary change and mark its `T-n` removed before code review (before acceptance on the light path).
 
 ## Rules during the work
 
-- **The contract or design needs to change**: stop. Follow "Changing the contract after confirmation" in `procedures.md`.
+- **The contract or design needs to change**: stop. Follow "Changing what was confirmed" in `procedures.md`.
+- **An end cannot be changed now**: follow the section of that name in `procedures.md`.
 - **Scope**: change only the files this change's tasks cover. Record problems found outside the scope as issues; do not fix them in passing.
 - **Blocked**: when a task cannot proceed, leave it unticked and explain why. Do not skip it.
 - **Temporary files**: handle temporary files added for verification as the end's rules say; where the rules are silent, delete them after verification.

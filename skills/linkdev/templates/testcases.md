@@ -41,6 +41,7 @@ Cases are kept in one format only: the tables below. When the change covers more
 | Repeated requests | | | |
 | Data consistency across ends | | | |
 | Every config field: a real value, a boundary value, empty | | | |
+| Old and new ends together, each combination the contract lists | | | |
 
 ## Missing information
 

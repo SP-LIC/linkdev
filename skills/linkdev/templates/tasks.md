@@ -4,7 +4,7 @@ Do them in order and tick each one the moment it is done. Each task names the fi
 
 What a tick means:
 
-- An implementation task is ticked when the code is written and builds. It does not claim the code works.
+- An implementation task is ticked when the code is written and builds; the tasks of contract rollout follow 1.4. It does not claim the code works.
 - A verification task names the tasks it verifies and is ticked only with the evidence written under it: the means used and what was observed. If it cannot be done, leave it unticked and cite the waiver that covers it.
 
 Each section heading carries the gate it belongs to. A gate is met when every task under its tag is ticked or covered by a waiver. On the light path, tag sections 1 to 4 `[G8]`.
@@ -14,7 +14,7 @@ Each section heading carries the gate it belongs to. A gate is met when every ta
 - [ ] 1.1 Change the protocol source as `contract.md` says: <files>
 - [ ] 1.2 Change the config structure as `contract.md` says: <files> (mark `[manual]` when a person fills in config data)
 - [ ] 1.3 Run generation for every end
-- [ ] 1.4 Verify: every end's generated output matches the contract source, and every end builds
+- [ ] 1.4 Verify: every end's generated output matches the contract source. Build every end: one that fails only where existing code uses what the contract changed or removed is expected here; list those places, and the first task of that end's section restores its build
   - Evidence:
 
 ## 2. <end name, first in the manifest's order> [G7]

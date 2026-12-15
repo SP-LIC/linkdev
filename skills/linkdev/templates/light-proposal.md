@@ -59,7 +59,7 @@ Text shown to the user: <the mechanism each kind of text goes through, and its p
 
 ### Compatibility
 
-<how an older build of an end behaves>
+<how an older build of an end behaves; the order in which the ends go live and what a user meets in between>
 
 ## 3. Design
 

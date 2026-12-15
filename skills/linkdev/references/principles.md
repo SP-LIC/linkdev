@@ -11,12 +11,12 @@ Every stage follows these. Stage skills describe only what is specific to that s
 3. **No guessing.** What the requirement does not state, including what a field means, is a question for the owner, not something to fill in. A statement about how existing code behaves is a guess until it carries the code it was read from or the record of a run that showed it.
 4. **Verdicts derive from the issue list.** An open blocking issue means fail. Do not decide by impression.
 5. **Every issue carries an anchor**: a document section, a file and line, or a case ID.
-6. **State lives in files.** Progress is `gates.md` and `tasks.md`; questions, decisions, waivers and issues are `ledger.md`. Do not rely on session memory or a conversation summary.
+6. **State lives in files.** Progress is `gates.md` and `tasks.md`; questions, decisions, waivers and issues are `ledger.md`. Do not rely on session memory or a conversation summary; after the tool has summarized the conversation, read these files again before going on.
 7. **Review is separate from implementation.** Reviews, QA and acceptance run in a context that did not produce the work, and never edit what they review.
 8. **Human gates cannot be skipped.** No reply does not mean approval.
 9. **Decide once.** A check that cannot be done is put to the owner once, recorded as a waiver or deferral, and cited afterwards; no later stage raises it again. A verification means the manifest marks `required:` is the exception: if it is unavailable, stop. A means with a `fallback:` entry after it is already decided: use the fallback and state it in the report, as `procedures.md` says.
 10. **Minimal scope.** Record problems found outside the change; do not fix them in passing.
-11. **Design changes flow back.** The contract changes only through the owner's decision, and a convention the owner sets for later changes too is written into a rule file; see `procedures.md`.
+11. **Design changes flow back.** What the owner confirmed changes only through the owner's decision, and a convention the owner sets for later changes too is written into a rule file; see `procedures.md`.
 12. **Describe capabilities, not tools.** Write "read the file", "run the command", never a call only one AI tool has.
 
 ## Language
@@ -30,7 +30,7 @@ Each change has one `ledger.md`, the single place for what would otherwise be sc
 | Kind | ID | What it records |
 |---|---|---|
 | Question | `Q-n` | Something only the owner can answer. Open ones sit at the top |
-| Decision | `D-n` | The owner's decision: an answer, an amendment to the contract, or an accepted deviation |
+| Decision | `D-n` | The owner's decision: an answer, an amendment to what was confirmed, or an accepted deviation |
 | Waiver | `W-n` | A check the owner agreed to skip (waiver) or postpone (deferral), with exactly what it covers |
 | Issue | `I-n` | A finding of a review, QA or acceptance, with severity, owner end and status |
 | Temporary change | `T-n` | Code changed only to make verification possible, to be removed |
@@ -47,7 +47,8 @@ Each change has one `ledger.md`, the single place for what would otherwise be sc
 - A **stage session** (a session or sub-agent started for one stage) does that stage, writes its output, updates the "Now" block of `gates.md`, and stops. It never starts another stage and never fixes what it reviewed.
 - A question for the owner is written to the ledger before the session stops. The entry session relays it and records the answer as a decision.
 - Only one session at a time writes `ledger.md` and `gates.md`. When the entry session runs stages side by side, it says so in each brief. Such a stage leaves both files alone: it lists its findings in its own output under "Findings to merge" with temporary IDs `NEW-n`, and names the issues it confirmed fixed. When the stages end, the entry session moves the findings into the ledger, replaces the temporary IDs, and rewrites the "Now" block.
-- Before stopping, every session rewrites the "Now" block: current stage, what was just done, what is next and who does it. That block plus the ledger must be enough for a session with no history to continue.
+- Before stopping, every session rewrites the "Now" block: current stage, what was just done, what is next and who does it. The entry session also rewrites it, with the time, before it starts a stage or hands a step to the owner. That block plus the ledger must be enough for a session with no history to continue.
+- A stage writes each finding or result into its report when it has it, and the report header when the round ends. A round that was cut off then shows as a round section later than the header, and is continued from what the report holds.
 
 A stage that must be independent needs a **fresh context**. That is a set of conditions on the result, not a way of starting it:
 
@@ -76,7 +77,7 @@ How a fresh stage is started is the entry session's choice: a new session or a s
 | Verdict | Condition |
 |---|---|
 | `pass` | No open blocking issue, and nothing unmet that is not covered by a waiver or deferral |
-| `conditional` | No open blocking issue, but something is unmet and not yet decided by the owner; each item is an open question |
+| `conditional` | No open blocking issue, but something is unmet: a check not done that the owner has not decided about, which is an open question, or a high issue to be resolved before this gate that is neither closed nor accepted |
 | `fail` | At least one open blocking issue |
 
 A blocking issue is closed only by re-verification in a context other than the fixer's, never by the fixer's own statement.

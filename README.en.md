@@ -78,6 +78,8 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 
 **Clear sessions.** Only the session the owner talks to starts a stage. Reviews and QA run in a fresh context, never fix what they review, and never start another stage. How a fresh context is started, a new session or a sub-agent, is the choice of the session the owner talks to.
 
+**The paths that go wrong are written down too.** Any change to what the owner confirmed, not only to the contract, is an amendment: it sets back the gates it touches, and they are ticked again when their conditions hold once more. Review rounds that do not converge, an issue the fixer disagrees with, an end that cannot be changed for now, and a change the owner stops each have a section saying what to do. A stage writes its results into its report as it goes, and a session that takes over after an interruption checks the files against the code before it continues.
+
 **The environment is not fixed.** On the same project one person works on Windows, another on Linux or inside a virtual machine. Commands that depend on a particular environment state their condition in the manifest; the AI runs them where it is when the condition holds, in another environment it can operate when it does not, and hands them to a person only when neither works. Nothing assumes how many machines there are. What a machine lacks is recorded once in its `linkdev.local.yaml`.
 
 **Tool-independent.** Skills are plain Markdown with only the `name` and `description` header fields and rely on no tool-specific mechanism. All progress is recorded in files, so the work can continue after switching tools or people.
@@ -156,6 +158,7 @@ linkdev init
 | `linkdev status [DIR]` | Show what is installed and whether the project workspace is found |
 | `linkdev remove [DIR]` | Remove the linkdev skills and the workspace link from `DIR` |
 | `linkdev check [CHANGE_DIR] [--full \| --listed]` | Check a change directory for inconsistencies; see below |
+| `linkdev state [CHANGE_DIR] [--save LABEL \| --since LABEL]` | Record what the repositories hold uncommitted, or compare with a record; see below |
 
 The install commands touch only skill directories named `linkdev` and `linkdev-*`; other skills in the same folders are left alone.
 
@@ -179,8 +182,9 @@ It reads the change's files and reports, with file and line:
 - gates ticked while tasks under their tag are unticked and not covered by a waiver;
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the code of the repositories;
 - fixed values in the ledger written in another language or misspelled;
-- issues marked closed that name no report, and issues fixed and re-verified by the same one ("Fixed by" equals the `by` of the report that closed them);
+- issues marked closed that name no report, and issues fixed and re-verified by the same one ("Fixed by" equals the `by` of the report that closed them); issues marked `withdrawn` that name no report or decision; as a note, a defect QA raised that only a code review closed;
 - report headers with an unknown `stage` or `verdict`, and, as a note, reports that say `independent: false`;
+- as notes, a report whose header has no verdict yet or that holds a round section later than its header (that round was not finished), and an amendment dated after the latest round of a code review, QA or acceptance report whose gate is still ticked;
 - findings with a temporary ID `NEW-n` that a stage run in parallel left in its report and that are not yet merged into the ledger;
 - JSON blocks and files that do not parse;
 - open questions, issues awaiting re-verification, and ledger rows long enough to hold detail that belongs in a report, as notes.
@@ -196,6 +200,20 @@ The exit code is 1 when it finds problems. It changes nothing.
 | `--full` | every tracked and untracked file | also a marker that was committed and pushed without a ledger entry |
 
 The default costs one `git status` per repository. That is quick on a local disk and slow where the working tree sits on a network or shared file system (about a minute for a repository of 28,000 files over sshfs); `--listed` reads only `.git` and the listed files and takes a few seconds there, and says in its output what it did not search. `--full` reads whole repositories. Run the check with `--full` before code review or acceptance and before archive.
+
+## Recording the state a round ran against
+
+Where work is not committed as it goes, a commit does not say what a review or QA round saw.
+
+```
+linkdev state <change-dir> --save qa-2     # record each repository's commit and the hash of every uncommitted file
+linkdev state <change-dir> --since qa-2    # list the files whose content changed since
+linkdev state <change-dir>                 # list the saved records
+```
+
+A record is written to `evidence/state-<label>.txt` in the change directory; no repository is touched. `--since` lists the files whose content differs from the record, the files commits brought in since, and how many recorded files are unchanged and how many of those are not committed yet. It names files, not lines. Files listed under `integration.state_ignore` in the manifest (runtime data, logs, local settings) are left out.
+
+A code review, QA or acceptance round saves the state when it starts; the review of a fix reads the files it lists; after the commits it is compared once more, to confirm that what was committed is what was tested. Save and compare in the same environment.
 
 ## Onboarding a project
 
@@ -233,7 +251,7 @@ skills/
   linkdev-qa/              QA
   linkdev-accept/          acceptance on the light path
   linkdev-archive/         archive
-bin/linkdev.js             the linkdev command: init, update, status, remove, check
+bin/linkdev.js             the linkdev command: init, update, status, remove, check, state
 test/run.js                tests for the command and for the consistency of the skills
 package.json               package definition; holds the version number
 ```

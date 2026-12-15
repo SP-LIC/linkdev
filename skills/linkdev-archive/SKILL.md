@@ -15,10 +15,12 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/change-lay
    - no question is waiting for the owner, no blocking or high issue is open, and every temporary change is removed;
    - every issue marked fixed was closed by a re-verification, not by the fixer;
    - when a regression or re-verification round ran less than every P0 case, a round after the last fix ran them all, or a waiver covers that;
-   - no finding with a temporary ID `NEW-n` is left in a report.
+   - no finding with a temporary ID `NEW-n` is left in a report;
+   - no round is left unfinished, and every gate an amendment set back was earned again.
    If anything is not met, tell the owner what is missing and stop.
 2. **Confirm delivery.** Go through the tasks tagged `[G11]` with the owner:
-   - what is committed in each repository and what is not yet;
+   - what is committed in each repository and what is not yet, and which files `linkdev state --since` lists as different from the state of the last passing round;
+   - which ends have reached users and which have not, in the order the contract's compatibility section gives; an end still to be released is a deferral;
    - what the feature depends on outside the repositories (config data, remote config, published resources, switches) and whether it has shipped. If it has not, say plainly that the feature will not work or not appear until it does.
    Commit only when the owner asks, following each end's `commit` conventions.
 3. **Carry deferrals forward.** Every deferral still open is copied to `deferred.md` in `spec.root`: what remains to be done, for which change, who does it and when. A deferred check is not finished work; say so in the summary.
@@ -35,7 +37,7 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/change-lay
 
 ## Do not
 
-- Archive while gates are incomplete or the ledger has open questions.
+- Archive while gates are incomplete or the ledger has open questions. A change the owner stopped is not archived here: see "Stopping a change" in `../linkdev/references/procedures.md`.
 - Archive without the owner's explicit approval.
 - Commit without being asked.
 - Commit screenshots or other binary evidence files, or leave them in the archived change.

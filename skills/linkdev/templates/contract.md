@@ -61,7 +61,7 @@ Cross-end agreements other than protocol and config that this change touches: me
 
 ## 8. Compatibility
 
-How an older build of an end behaves when it meets this change; whether the ends must be released together.
+How an older build of an end behaves when it meets this change; whether the ends must be released together; otherwise the order in which they go live, what a user meets between the first and the last, and what switches the feature on.
 
 ## 9. Open questions and amendments
 

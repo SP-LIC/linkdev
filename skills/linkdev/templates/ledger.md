@@ -12,7 +12,7 @@ Open questions only. When answered, move the row to "Answered questions" and rec
 
 ## Decisions
 
-Type: answer (to a question), amendment (changes the contract after G5), deviation (departure from the plan that the owner accepted).
+Type: answer (to a question), amendment (changes what the owner confirmed at G5: the contract, the behavior, the design), deviation (departure from the plan that the owner accepted).
 
 | ID | Type | Decision | Decided by, date | Replaces wording | Affects |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Kind: waiver (skipped for this change) or deferral (postponed; name who does it 
 
 ## Issues
 
-Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted. "Fixed by" is filled by whoever made the fix, worded exactly as the `by` field that session writes in report headers; "Closed by" names the report file and round that re-verified it.
+Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted (by the owner, as it is; not for a blocking issue, which is fixed or withdrawn), withdrawn (judged to be no problem by a re-verification round or the owner, never by the fixer; "Closed by" names the round or the decision). "Fixed by" is filled by whoever made the fix, worded exactly as the `by` field that session writes in report headers; "Closed by" names the report file and round that re-verified it.
 
 | ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by | Fixed by |
 |---|---|---|---|---|---|---|---|---|

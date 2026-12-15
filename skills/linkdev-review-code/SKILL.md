@@ -15,7 +15,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Report t
 |---|---|---|
 | Full | First review, after G8 | Everything below |
 | Re-verification | After the implementer fixed review issues | The issues marked fixed, and the diff of the fixes |
-| Review of a fix | After a QA defect was fixed | The diff of the fix, and whether it follows the contract and the end's rules. Set the regression scope as "Fixing and re-verifying" in `../linkdev/references/procedures.md` says: the row the fix falls in, and the cases it touches, including the P0 cases that pass through the changed code |
+| Review of a fix | After a QA defect was fixed, or after an amendment changed code that was already reviewed | The diff of the fix, and whether it follows the contract and the end's rules. Set the regression scope as "Fixing and re-verifying" in `../linkdev/references/procedures.md` says: the row the fix falls in, and the cases it touches, including the P0 cases that pass through the changed code |
 
 Every kind needs a fresh context; see "Sessions" in `principles.md`.
 
@@ -66,12 +66,12 @@ Any inconsistency between ends is a blocking issue; point to the code location i
 
 ## Steps
 
-1. Read the input for the kind of round.
+1. Read the input for the kind of round. Save the state as "The state a round ran against" in `../linkdev/references/procedures.md` says; in a re-verification or a review of a fix, compare with the state of the round before and read every file it lists.
 2. Search the ledger before raising anything; cite what is already there, including waivers and `local:` entries. Do not raise again what the owner already decided.
 3. Work through the layers. Give every issue an anchor (file path and line, contract section) and a severity. When unsure whether something is a problem, record it as a question, not as a blocking issue.
-4. In a re-verification or fix review, close in the ledger each issue the fix resolved, naming this report and round; reopen what it did not.
+4. In a re-verification, close in the ledger each issue the fix resolved, naming this report and round; reopen what it did not. In a review of a fix, a defect QA raised stays `fixed` when the change resolves it: the report says so, and the regression round closes it. An issue the fixer disputes is kept, or marked `withdrawn` with this report and round under "Closed by".
 5. Derive the verdict, add the round to `review-code.md`, and update its header. If `roles.publish` is registered, also publish it.
-6. With no open blocking issue, tick G9 (full round). Update the "Now" block of `gates.md` and stop. Do not fix anything and do not start another stage.
+6. With no open blocking issue, tick G9 (a full round; or the review of an amendment's diff that had unticked it, adding `(after D-n)`). Update the "Now" block of `gates.md` and stop. Do not fix anything and do not start another stage.
 
 ## Do not
 

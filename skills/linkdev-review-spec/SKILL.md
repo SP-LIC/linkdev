@@ -15,7 +15,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Report t
 |---|---|---|
 | Full | First review, before G5 | Everything below |
 | Re-verification | After the author fixed issues | The issues marked fixed, and every document the fixes touched |
-| Amendment `D-n` | The contract changed after G5 | The amended parts of the contract and everything that consumes them: specs, design sections, tasks, cases |
+| Amendment `D-n` | What was confirmed changed after G5 | The amended parts and everything that consumes them: specs, design sections, tasks, cases; and that the tasks and gates it sets back are unticked, as "Changing what was confirmed" in `../linkdev/references/procedures.md` says |
 
 Every kind needs a fresh context; see "Sessions" in `principles.md`. Set `independent` and `by` in the header accordingly.
 
@@ -75,7 +75,7 @@ For each end, compare the design against every mandatory item in that end's rule
 2. Search the ledger before raising anything; cite what is already there.
 3. Work through the parts above, recording each issue in the ledger with severity and anchor.
 4. Behavior, interfaces or states the documents do not state are not filled in on the author's behalf and passed; record them as questions.
-5. In a re-verification or amendment round, close in the ledger each issue the fix resolved, naming this report and round; reopen what it did not.
+5. In a re-verification or amendment round, close in the ledger each issue the fix resolved, naming this report and round; reopen what it did not. An issue the author disputes is kept, or marked `withdrawn` with this report and round under "Closed by".
 6. Derive the verdict, add the round to `review-spec.md`, and update its header. If `roles.publish` is registered, also publish it.
 7. With no open blocking issue, tick G4. Update the "Now" block of `gates.md` and stop. Do not fix anything and do not start another stage: fixes are the author's, and the next stage is started by the entry session.
 

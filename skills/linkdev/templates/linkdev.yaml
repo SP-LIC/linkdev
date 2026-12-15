@@ -130,6 +130,8 @@ integration:
                              # cases need a temporary change each time, and a round stops to report before it waits
   fault_injection: none      # how to cause request failure, timeout, disconnect, reconnect; none means such cases need another environment
   runtime_inspection: none   # how to read state and trigger actions in the running program without changing code
+  state_ignore: []           # files `linkdev state` leaves out because they change while the programs run or must not
+                             # be read: runtime data, logs, local settings. Each entry is <end>/<path>, a directory ending in /
                              # (e.g. an editor bridge that executes code), with an example
   protocol_client: none      # a test client that sends and receives protocol messages without the UI
   environments: []           # the environments tests run in (e.g. editor with local servers, real device), and what only each can show
@@ -149,6 +151,9 @@ qa:
 # -- Delivery ---------------------------------------------------------------
 delivery:
   when_to_commit: none       # when commits are made in this project: per task, per gate, at the end; who decides
+  release: none              # how each end reaches users and whether the ends can go live at the same moment (for example
+                             # a server updated in place, a client that ships as a build after a review); proposals take
+                             # the order in which the ends go live from this
   outside_repositories: none # what a feature usually depends on that is not in any repository and must ship with it:
                              # config data, remote config, published resources, feature switches; and who ships it
 

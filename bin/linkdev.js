@@ -12,7 +12,9 @@
  *   linkdev status [DIR]
  *   linkdev remove [DIR]
  *   linkdev check  [CHANGE_DIR] [--full | --listed]
+ *   linkdev state  [CHANGE_DIR] [--save LABEL | --since LABEL]
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -25,6 +27,7 @@ const POINTER = '.linkdev-workspace';   // written into DIR when the workspace i
 const MANIFEST = 'linkdev.yaml';
 const LOCAL = 'linkdev.local.yaml';
 const WORKSPACE_DIR = 'linkdev';        // default workspace: <DIR>/linkdev, next to openspec/ and the like
+const STATE_DIR = 'evidence';           // where linkdev state keeps its records inside a change directory
 
 const HELP = `linkdev - install the linkdev skills into the AI tools of a directory
 
@@ -34,6 +37,7 @@ Usage:
   linkdev status [DIR]
   linkdev remove [DIR]
   linkdev check  [CHANGE_DIR] [--full | --listed]
+  linkdev state  [CHANGE_DIR] [--save LABEL | --since LABEL]
 
 DIR defaults to the current directory: the one where you start your AI tool.
 
@@ -57,6 +61,14 @@ DIR defaults to the current directory: the one where you start your AI tool.
            to find a marker that was committed and pushed without a ledger entry.
            --listed skips the files that differ from HEAD and the untracked files:
            for a quick check where comparing the working tree is slow.
+  state    Record what the repositories hold that is not committed, or compare with
+           a record. --save LABEL writes, for every repository of ${LOCAL},
+           its HEAD and the hash of each changed, untracked or deleted file into
+           ${STATE_DIR}/state-LABEL.txt of the change directory; it touches no repository.
+           --since LABEL lists the files whose content differs from that record, the
+           files commits brought in since, and how many recorded files are unchanged.
+           Without an option it lists the saved records. It names files, not lines.
+           Files listed under state_ignore in ${MANIFEST} are left out.
 
 The project workspace is the directory holding ${MANIFEST}. By default it is
 DIR/${WORKSPACE_DIR}/, created by the linkdev-onboard skill the first time a project is onboarded.
@@ -209,7 +221,7 @@ function ensureLocalIgnored(ws) {
 }
 
 function parseArgs(argv) {
-  const args = { dir: null, tools: null, targets: [], workspace: null, full: false, listed: false };
+  const args = { dir: null, tools: null, targets: [], workspace: null, full: false, listed: false, save: null, since: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -222,6 +234,8 @@ function parseArgs(argv) {
     else if (a === '--workspace' || a.startsWith('--workspace=')) args.workspace = value();
     else if (a === '--full') args.full = true;
     else if (a === '--listed') args.listed = true;
+    else if (a === '--save' || a.startsWith('--save=')) args.save = value();
+    else if (a === '--since' || a.startsWith('--since=')) args.since = value();
     else if (a.startsWith('-')) fail('unknown option ' + a);
     else if (args.dir === null) args.dir = a;
     else fail('unexpected argument ' + a);
@@ -577,7 +591,7 @@ function parseLedger(file) {
       row.severity = (c[1] || '').toLowerCase();
       row.status = (c[6] || '').toLowerCase();
       expect(row, 'severity', c[1], ['blocking', 'high', 'medium', 'low']);
-      expect(row, 'status', c[6], ['open', 'fixed', 'closed', 'accepted']);
+      expect(row, 'status', c[6], ['open', 'fixed', 'closed', 'accepted', 'withdrawn']);
       ledger.issues.push(row);
     } else if (m[1] === 'T') {
       row.removed = /^yes/i.test(c[3] || '');
@@ -726,6 +740,16 @@ function checkChange(dir, scans) {
         problems.push('issue ' + issue.id + ' is closed but names no report under "Closed by" (ledger.md:' + issue.line +
           '); only a re-verification in another context closes an issue');
       }
+      if (issue.status.startsWith('withdrawn') && isPlaceholder(issue.cells[7])) {
+        problems.push('issue ' + issue.id + ' is withdrawn but names no report or decision under "Closed by" (ledger.md:' + issue.line +
+          '); whoever disputes an issue does not withdraw it');
+      }
+      // A defect QA raised is shown fixed only by running its cases again.
+      if (issue.status.startsWith('closed') && /\bqa\b/i.test(issue.cells[2] || '') &&
+          (issue.cells[7] || '').includes('review-code.md') && !(issue.cells[7] || '').includes('qa-report.md')) {
+        notes.push('issue ' + issue.id + ' was raised by QA and is closed by review-code.md alone (ledger.md:' + issue.line +
+          '): a QA defect is closed by the regression round');
+      }
       // "Fixed by" is the ninth column; a ledger from before it existed has eight and is left alone.
       if (issue.cells.length < 9 || !/^(fixed|closed)/.test(issue.status)) continue;
       const fixer = issue.cells[8];
@@ -825,6 +849,31 @@ function checkChange(dir, scans) {
       notes.push(report + ' says independent: false (round ' + (header.round || '?') + ', by ' + (header.by || '?') +
         '): its verdict was not reached in a fresh context');
     }
+    // A round writes its section as it goes and the header when it ends.
+    if (isPlaceholder(header.verdict)) notes.push(report + ' has no verdict in its header yet: its first round is not finished');
+    let lastRound = 0;
+    for (const line of readLines(file)) {
+      // "## Round 2", in any language: a word, then a short number that is not a date or a section number ("## 7. Scope").
+      const m = /^##\s+[^\d\s][^\d]{0,11}?(\d{1,3})(?![\d.\-\/:])/.exec(line);
+      if (m) lastRound = Math.max(lastRound, Number(m[1]));
+    }
+    if (/^\d+$/.test(header.round || '') && lastRound > Number(header.round)) {
+      notes.push(report + ' has a section for round ' + lastRound + ' but its header describes round ' + header.round +
+        ': round ' + lastRound + ' was not finished, or the header was not updated');
+    }
+    // Code changed by an amendment after a review or QA passed has not been through it.
+    const gate = { 'review-code.md': 'G9', 'qa-report.md': 'G10', 'acceptance.md': 'G10' }[report];
+    const date = /^\d{4}-\d{2}-\d{2}/.exec(header.date || '');
+    if (ledger && gate && ticked(gate) && date) {
+      const later = ledger.decisions.filter((d) => {
+        const m = /\d{4}-\d{2}-\d{2}/.exec(d.cells[3] || '');
+        return /^amendment/i.test(d.cells[1] || '') && m && m[0] > date[0];
+      }).map((d) => d.id);
+      if (later.length) {
+        notes.push(later.join(', ') + ' (amendment) dated after the latest round of ' + report + ' (' + date[0] + ') while ' + gate +
+          ' is ticked: an amendment that changes code unticks the gate until its diff is reviewed and the regression has run');
+      }
+    }
   }
 
   // 10. findings a stage that ran in parallel left in its own file, not yet merged into the ledger
@@ -880,6 +929,206 @@ async function cmdCheck(args) {
   if (total > 0) process.exit(1);
 }
 
+/* ------------------------------------------------------------------ state */
+
+const STATE_LABEL = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function sha1(file) {
+  return new Promise((resolve) => {
+    const hash = crypto.createHash('sha1');
+    fs.createReadStream(file).on('data', (d) => hash.update(d)).on('end', () => resolve(hash.digest('hex'))).on('error', () => resolve(null));
+  });
+}
+
+/** The hash of each file, 'deleted' for one that is not there; a directory or a file that cannot be read is left out. */
+async function hashFiles(repo, names) {
+  const files = new Map();
+  const queue = Array.from(names);
+  const worker = async () => {
+    while (queue.length) {
+      const name = queue.shift();
+      const full = path.resolve(repo, name);
+      let stat = null;
+      try { stat = await fs.promises.lstat(full); } catch (e) { /* not there */ }
+      if (!stat) { files.set(name, 'deleted'); continue; }
+      if (!stat.isFile()) continue;
+      const hash = await sha1(full);
+      if (hash) files.set(name, hash);
+    }
+  };
+  await Promise.all(Array.from({ length: 16 }, worker));
+  return files;
+}
+
+/**
+ * What a repository's working tree holds that its HEAD does not: { head, branch, names }, the names relative
+ * to the repository path with forward slashes. Files of the workspace are left out: they are the workflow's
+ * own documents. Null when the repository cannot be read.
+ */
+async function worktree(repo, ws) {
+  if (!isDir(repo)) return null;
+  const [status, cdup, head, branch] = await Promise.all([
+    git(repo, ['status', '--porcelain', '-z', '--', '.']),
+    git(repo, ['rev-parse', '--show-cdup']),
+    git(repo, ['rev-parse', 'HEAD']),
+    git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']),
+  ]);
+  if (status.code !== 0 || cdup.code !== 0) return null;
+  const root = path.resolve(repo, cdup.out.trim());
+  const found = [];
+  const parts = status.out.split('\0');
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i];
+    if (entry.length < 4) continue;
+    const name = entry.slice(3);
+    if (name.endsWith('/')) untrackedFiles(path.resolve(root, name), found);
+    else found.push(path.resolve(root, name));
+    if (/[RC]/.test(entry.slice(0, 2))) { i += 1; if (parts[i]) found.push(path.resolve(root, parts[i])); } // the path it was renamed from
+  }
+  const names = new Set();
+  for (const file of found) {
+    if (ws && inside(file, ws)) continue;
+    if (inside(file, repo)) names.add(path.relative(repo, file).split(path.sep).join('/'));
+  }
+  return { head: head.code === 0 ? head.out.trim() : 'none', branch: branch.code === 0 ? branch.out.trim() : '-', names };
+}
+
+/**
+ * The files linkdev state leaves out, from "state_ignore" in the manifest: entries written <end>/<path>,
+ * a directory ending in "/". Read as an inline list or as a block list under the key, at any depth.
+ */
+function readStateIgnore(ws) {
+  const file = path.join(ws, MANIFEST);
+  if (!isFile(file)) return [];
+  const clean = (s) => s.replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '');
+  const items = [];
+  let indent = -1;
+  for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (indent < 0) {
+      const m = /^(\s*)state_ignore:\s*(.*)$/.exec(raw);
+      if (!m) continue;
+      const inline = /^\[(.*)\]/.exec(m[2]);
+      if (inline) return inline[1].split(',').map(clean).filter(Boolean);
+      indent = m[1].length;
+      continue;
+    }
+    if (/^\s*(#.*)?$/.test(raw)) continue;
+    const m = /^(\s*)-\s+(.+)$/.exec(raw);
+    if (!m || m[1].length < indent) break;
+    items.push(clean(m[2]));
+  }
+  return items.filter(Boolean);
+}
+
+function readState(file) {
+  const lines = readLines(file);
+  const state = { saved: (lines[0] || '').split('\t')[2] || '?', repos: new Map() };
+  let current = null;
+  for (const line of lines.slice(1)) {
+    const c = line.split('\t');
+    if (c[0] === 'repo' && c.length >= 3) {
+      current = { head: c[2], branch: c[3] || '-', files: new Map() };
+      state.repos.set(c[1], current);
+    } else if (current && c.length >= 2) {
+      current.files.set(c.slice(1).join('\t'), c[0]);
+    }
+  }
+  return state;
+}
+
+async function cmdState(args) {
+  const dir = baseDir(args.dir);
+  if (!isFile(path.join(dir, 'gates.md'))) fail('linkdev state needs a change directory: the one holding gates.md');
+  const stateDir = path.join(dir, STATE_DIR);
+  const fileOf = (label) => path.join(stateDir, 'state-' + label + '.txt');
+  const label = args.save || args.since;
+  if (!label) {
+    const saved = (isDir(stateDir) ? fs.readdirSync(stateDir) : []).filter((n) => /^state-.+\.txt$/.test(n))
+      .map((n) => ({ label: n.slice(6, -4), at: readState(path.join(stateDir, n)).saved })).sort((a, b) => (a.at < b.at ? -1 : 1));
+    if (saved.length === 0) console.log('no saved state in ' + stateDir);
+    for (const s of saved) console.log(s.at + '  ' + s.label);
+    return;
+  }
+  if (!STATE_LABEL.test(label)) fail('a label holds letters, digits, dots, dashes and underscores: ' + label);
+  const ws = findWorkspace(dir).dir;
+  const repoPaths = ws ? readLocalPaths(ws) : {};
+  const repos = [];
+  for (const key of Object.keys(repoPaths)) if (!repos.some((r) => r.path === repoPaths[key])) repos.push({ key, path: repoPaths[key] });
+  if (repos.length === 0) fail('no repository to read: ' + LOCAL + ' in the workspace lists none under paths');
+  const ignore = readStateIgnore(ws);
+  const ignored = (key, name) => ignore.some((entry) => {
+    const full = key + '/' + name;
+    return entry.endsWith('/') ? full.startsWith(entry) : full === entry;
+  });
+  const read = async (repo) => {
+    const tree = await worktree(repo.path, ws);
+    if (tree) for (const name of Array.from(tree.names)) if (ignored(repo.key, name)) tree.names.delete(name);
+    return tree;
+  };
+
+  if (args.save) {
+    if (isFile(fileOf(label))) fail('state "' + label + '" is already saved; choose another label');
+    const at = new Date().toISOString();
+    const out = ['linkdev state\t' + label + '\t' + at];
+    for (const repo of repos) {
+      const tree = await read(repo);
+      if (!tree) {
+        out.push(['repo', repo.key, 'unreadable', '-'].join('\t'));
+        console.log(repo.key + ': could not read (not a git repository here, or git is not available)');
+        continue;
+      }
+      const files = await hashFiles(repo.path, tree.names);
+      out.push(['repo', repo.key, tree.head, tree.branch].join('\t'));
+      for (const name of Array.from(files.keys()).sort()) out.push(files.get(name) + '\t' + name);
+      console.log(repo.key + ': ' + tree.head.slice(0, 10) + ' on ' + tree.branch + ', ' + files.size + ' file(s) not committed');
+    }
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(fileOf(label), out.join('\n') + '\n');
+    console.log('saved ' + path.relative(process.cwd(), fileOf(label)));
+    return;
+  }
+
+  if (!isFile(fileOf(label))) fail('no saved state "' + label + '" in ' + stateDir + '; run linkdev state to list them');
+  const then = readState(fileOf(label));
+  console.log('since ' + label + ' (saved ' + then.saved + '):');
+  for (const repo of repos) {
+    const old = then.repos.get(repo.key);
+    const tree = await read(repo);
+    if (old) for (const name of Array.from(old.files.keys())) if (ignored(repo.key, name)) old.files.delete(name);
+    if (!old || old.head === 'unreadable' || !tree) {
+      console.log(repo.key + ': cannot compare (' + (!old ? 'not in the saved state' : !tree ? 'cannot be read now' : 'could not be read when the state was saved') + ')');
+      continue;
+    }
+    const moved = old.head !== tree.head;
+    console.log(repo.key + ': HEAD ' + (moved ? 'moved ' + old.head.slice(0, 10) + ' -> ' + tree.head.slice(0, 10) : 'unchanged (' + tree.head.slice(0, 10) + ')'));
+    let committed = [];
+    if (moved) {
+      const d = await git(repo.path, ['diff', '--name-only', '-z', old.head, tree.head, '--', '.']);
+      if (d.code !== 0) console.log('  cannot list what the commits changed: ' + old.head.slice(0, 10) + ' is not known here any more');
+      else {
+        const cdup = await git(repo.path, ['rev-parse', '--show-cdup']);
+        const root = path.resolve(repo.path, cdup.out.trim());
+        committed = d.out.split('\0').filter(Boolean).map((n) => path.relative(repo.path, path.resolve(root, n)).split(path.sep).join('/'));
+      }
+    }
+    const now = await hashFiles(repo.path, new Set([...old.files.keys(), ...tree.names]));
+    const rows = [];
+    let same = 0;
+    let dirty = 0;
+    for (const name of Array.from(now.keys()).sort()) {
+      const was = old.files.get(name);
+      const is = now.get(name);
+      if (was === undefined) rows.push((is === 'deleted' ? 'deleted    ' : 'changed    ') + name);
+      else if (was === is) { same += 1; if (tree.names.has(name)) dirty += 1; }
+      else rows.push((is === 'deleted' ? 'deleted    ' : 'changed    ') + name);
+    }
+    for (const name of committed.sort()) if (!now.has(name) && !ignored(repo.key, name)) rows.push('committed  ' + name);
+    for (const row of rows) console.log('  ' + row);
+    console.log('  ' + (rows.length ? rows.length + ' file(s) differ from the saved state' : 'no file differs from the saved state') +
+      '; ' + same + ' recorded file(s) unchanged' + (same ? ', ' + dirty + ' of them not committed' : ''));
+  }
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
@@ -891,11 +1140,13 @@ function main() {
     console.log(version());
     return;
   }
-  const commands = { init: cmdInit, update: cmdUpdate, status: cmdStatus, remove: cmdRemove, check: cmdCheck };
+  const commands = { init: cmdInit, update: cmdUpdate, status: cmdStatus, remove: cmdRemove, check: cmdCheck, state: cmdState };
   if (!commands[cmd]) fail("unknown command '" + cmd + "'. Run linkdev --help.");
   const args = parseArgs(argv.slice(1));
   if ((args.full || args.listed) && cmd !== 'check') fail('--full and --listed are options of linkdev check');
   if (args.full && args.listed) fail('use either --full or --listed');
+  if ((args.save || args.since) && cmd !== 'state') fail('--save and --since are options of linkdev state');
+  if (args.save && args.since) fail('use either --save or --since');
   Promise.resolve(commands[cmd](args)).catch((e) => fail(e.message));
 }
 

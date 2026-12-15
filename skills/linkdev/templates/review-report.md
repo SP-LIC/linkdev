@@ -11,15 +11,16 @@ waived: none
 
 # <Requirement intake review | Proposal review | Code review> - <change-name>
 
-The header describes the latest round. Add a new "Round" section for each round; keep earlier rounds.
+The header describes the latest finished round and is updated when a round ends. Add a new "Round" section when a round starts; keep earlier rounds.
 
 ## Round 1
 
 ### Scope
 
-- Kind of round: <full | re-verification | amendment D-n | review of a fix for I-n>
+- Kind of round: <full | re-verification | amendment D-n | review of a fix for I-n, or of the code D-n changed>
 - Brief received: <the brief this stage was started with, word for word>
 - Reviewed: <files, or the range of the code diff>
+- State (code review only): <the label saved with `linkdev state --save` when the round started; in a re-verification or review of a fix, what `linkdev state --since` listed since the round before>
 - Regression scope (review of a fix only): <what the fix touches, the row of "Regression scope" it falls in, and the cases to run>
 - Checked against: <specs, contract, each end's rule files>
 - Fallback used: <none | which verification means was unavailable and why; what the fallback checked and each result; what was therefore not verified>

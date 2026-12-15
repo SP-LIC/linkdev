@@ -11,16 +11,17 @@ waived: none
 
 # Acceptance - <change-name>
 
-Light path: code review and the acceptance checklist in one pass. The header describes the latest round. Add a new "Round" section for each round; keep earlier rounds.
+Light path: code review and the acceptance checklist in one pass. The header describes the latest finished round and is updated when a round ends. Add a new "Round" section when a round starts; keep earlier rounds.
 
 ## Round 1
 
 ### Scope
 
-- Kind of round: <full | re-verification of I-n: what the fix touches, the checks rerun, and whether every P0 check ran>
+- Kind of round: <full | re-verification of I-n, or after amendment D-n: what the fix or the amendment touches, the checks rerun, and whether every P0 check ran>
 - Brief received: <the brief this stage was started with, word for word>
 - Time budget, and time taken:
 - Code reviewed: <the diff of each end and of the contract source>
+- State: <the label saved with `linkdev state --save` when the round started; what `linkdev state --since` listed since the round before, and before this round ended>
 - Environment and accounts used:
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
 - Fallback used: <none | which means was unavailable and why; what the fallback checked and each result; what was therefore not verified. The checks it left out are under "Checks not executed here">

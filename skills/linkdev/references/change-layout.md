@@ -19,7 +19,7 @@ Each cross-end feature has one change directory at `changes/<change-name>/` unde
 | `integration.md` | Integration record | Implementation |
 | `review-code.md` | Code review report, one section per round | Code review |
 | `qa-report.md` | QA report, one section per round | QA |
-| `evidence/` | Screenshots, logs and command output cited by reports. Save a screenshot only where words cannot carry what it shows. Screenshots and other binary files are never committed and are deleted at archive, so the report says in words what each one showed | Integration, QA |
+| `evidence/` | Screenshots, logs and command output cited by reports, and the records `linkdev state` saves. Save a screenshot only where words cannot carry what it shows. Screenshots and other binary files are never committed and are deleted at archive, so the report says in words what each one showed | Integration, QA |
 
 This is the full path. The light path uses fewer files: `gates.md`, `ledger.md`, one `proposal.md` that holds the contract and the acceptance checklist, `tasks.md`, `acceptance.md` and `evidence/`; see `light-path.md`.
 
@@ -81,7 +81,7 @@ waived: <ledger IDs the verdict relies on, or none>
 ---
 ```
 
-The header describes the latest round. Earlier rounds stay below as their own sections.
+The header describes the latest finished round and is updated when a round ends. Earlier rounds stay below as their own sections.
 
 ## IDs
 
@@ -97,19 +97,22 @@ Run `linkdev check <change-directory>` after any amendment, before a review or a
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the repositories;
 - JSON blocks that do not parse;
 - fixed values in the ledger written in another language or misspelled;
-- issues marked closed that name no report under "Closed by", issues fixed or closed that name nobody under "Fixed by", and issues whose "Fixed by" equals the `by` of the report that closed them;
+- issues marked closed that name no report under "Closed by", issues fixed or closed that name nobody under "Fixed by", and issues whose "Fixed by" equals the `by` of the report that closed them; an issue withdrawn that names no report or decision; a defect QA raised that only a code review closed, as a note;
 - reports whose header says `independent: false`, and report headers with an unknown `stage` or `verdict`;
+- a report whose header has no verdict yet or that holds a round section later than its header's round, and an amendment dated after the latest round of a code review, QA or acceptance report whose gate is ticked, as notes;
 - findings with a temporary ID `NEW-n` not yet merged into the ledger;
 - ledger rows long enough to hold detail that belongs in a report, as a note;
 - open questions.
 
 The marker search reads only files that are changed, untracked, in commits not yet pushed, or listed in the ledger. Before a code review or acceptance starts and before archive, run `linkdev check --full <change-directory>`: it searches every file of every repository, so it also finds a marker that was committed and pushed without a ledger entry. It takes longer on a large repository. Where even the default is slow because the working tree is on a shared or network file system, `linkdev check --listed` skips changed and untracked files for a quick check between gates; it does not replace the `--full` run.
 
+`linkdev state <change-directory>` records what the repositories hold uncommitted and compares with a record; see "The state a round ran against" in `procedures.md`.
+
 The command needs Node.js and the `linkdev` command where it runs. If the AI's environment does not have them, hand the command to the owner and work from the output they return; when that is the normal situation on this machine, record it once under `unavailable` in `linkdev.local.yaml`. Do not skip the check, and do not replace it with reading the files by eye.
 
 ## Finding the current stage
 
-Read the "Now" block of `gates.md`, then the checklist: the first unticked gate is the current stage. Read the open questions at the top of `ledger.md`. Read the header of the latest report to confirm the previous gate's verdict.
+Read the "Now" block of `gates.md`, then the checklist: the first unticked gate is the current stage. Read the open questions at the top of `ledger.md`. Read the header of the latest report to confirm the previous gate's verdict. A session that takes up a change in progress first follows "Taking up a change again" in `procedures.md`.
 
 ## Changes started under an earlier version
 

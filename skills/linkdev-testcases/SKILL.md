@@ -50,6 +50,7 @@ Go through the coverage self-check table in the template item by item. For a cro
 - data consistency across ends: what one end shows equals what another stores
 - at least one case for every error code in the contract
 - for every config field: the owner's real sample value, a boundary value, and empty
+- every combination of old and new ends that will exist while the ends go live, as the compatibility section of the contract lists them
 
 If an item truly does not apply, write the reason in the table.
 
@@ -70,5 +71,5 @@ If an item truly does not apply, write the reason in the table.
 
 ## Later changes
 
-- After a contract amendment (`D-n`): update only the cases that state the replaced behavior, add cases for new behavior, keep existing IDs, continue the numbering. Note the decision ID in the affected cases' source anchor.
+- After an amendment (`D-n`): update only the cases that state the replaced behavior, add cases for new behavior, keep existing IDs, continue the numbering. Note the decision ID in the affected cases' source anchor.
 - When QA finds a case itself is wrong, it is fixed here, not in QA.

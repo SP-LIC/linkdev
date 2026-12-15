@@ -6,6 +6,7 @@
 - Contract source version, and whether every end's generated output matches it:
 - How the ends were started: <the steps actually taken>
 - Test accounts and initial state:
+- Stand-in for an end that is not there yet: <none | which end, how its responses and pushes were injected, and the W-n that defers it; rows judged that way say "stand-in">
 
 ## Execution
 
