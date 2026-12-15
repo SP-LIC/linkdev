@@ -28,7 +28,7 @@ Kind: waiver (skipped for this change) or deferral (postponed; name who does it 
 
 ## Issues
 
-Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted (by the owner, as it is; not for a blocking issue, which is fixed or withdrawn), withdrawn (judged to be no problem by a re-verification round or the owner, never by the fixer; "Closed by" names the round or the decision). "Fixed by" is filled by whoever made the fix, worded exactly as the `by` field that session writes in report headers; "Closed by" names the report file and round that re-verified it.
+Findings of reviews and QA, and defects. Status: open, fixed (awaiting re-verification), closed, accepted (by the owner, as it is; not for a blocking issue, which is fixed or withdrawn), withdrawn (judged to be no problem by a re-verification round or the owner, never by the fixer; "Closed by" names the round or the decision). "Fixed by" is filled by whoever made the fix, worded as that context would name itself in the `by` field of a report header, with the end when it is an implementing context; "Closed by" names the report file and round that re-verified it.
 
 | ID | Severity | Raised at | Description | Anchor | Owner | Status | Closed by | Fixed by |
 |---|---|---|---|---|---|---|---|---|

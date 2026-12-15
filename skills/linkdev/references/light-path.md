@@ -58,7 +58,7 @@ There is no separate intake, test case file, proposal review or code review gate
 
 **Proposal (`linkdev-propose`).** Write `proposal.md` from the light template and `tasks.md`. All rules of the full proposal about the contract, config sample values, code evidence and what must be settled before confirmation apply; only the number of documents changes. Keep the acceptance checklist to what the change can break: usually ten to thirty checks, each with steps, an expected result, a priority and the environment it runs in, the P0 checks ordered so that one account walks through them in one go. Decide now, with the owner, what cannot be checked in the main environment, and record it as a waiver or deferral. Run `linkdev check`, tick G2, and ask the owner to confirm (G5). There is no independent review before G5, so point out to the owner the claims about existing behavior the proposal relies on.
 
-**Implementation (`linkdev-apply`).** As on the full path. G6, G7 and G8 are one gate here: tick G8 when every task tagged `[G8]` is ticked or covered. The owner walkthrough is one of those tasks; what the change does not have (no UI, no config) is written as not applicable. Remove temporary changes before acceptance.
+**Implementation (`linkdev-apply`).** As on the full path, except that the entry session implements every end itself. G6, G7 and G8 are one gate here: tick G8 when every task tagged `[G8]` is ticked or covered. The owner walkthrough is one of those tasks; what the change does not have (no UI, no config) is written as not applicable. Remove temporary changes before acceptance.
 
 **Acceptance (`linkdev-accept`).** One fresh context reviews the code and runs the checklist. See that skill.
 

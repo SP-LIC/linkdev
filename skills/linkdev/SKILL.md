@@ -56,7 +56,7 @@ When a change starts, choose by the conditions in `references/light-path.md`, te
 | G3 | Test cases | `linkdev-testcases` | `testcases.md` | Fresh |
 | G4 | Proposal review | `linkdev-review-spec` | `review-spec.md` | Fresh |
 | G5 | **Owner confirms the proposal** | — | | |
-| G6–G8 | Contract rollout, implementation per end, integration, owner walkthrough | `linkdev-apply` | Code, `integration.md` | Entry session |
+| G6–G8 | Contract rollout, implementation per end, integration, owner walkthrough | `linkdev-apply` | Code, `integration.md` | Entry session, which may hand an end on |
 | G9 | Code review | `linkdev-review-code` | `review-code.md` | Fresh |
 | G10 | QA | `linkdev-qa` | `qa-report.md` | Fresh |
 | G11 | **Owner approves archiving** | `linkdev-archive` | Archive | Entry session |
@@ -69,7 +69,7 @@ The light path has gates G2, G5, G8, G10 and G11; its G10 is `linkdev-accept`, o
 
 This session, the one the owner talks to, is the entry session. It alone starts stages:
 
-- It runs the entry-session stages itself.
+- It runs the entry-session stages itself. Within implementation it may hand the work of one end to an implementing context, as `linkdev-apply` says.
 - For a fresh stage it starts a session or a sub-agent itself, in the way it judges best; only where `fresh_context` in `linkdev.local.yaml` says the tool cannot, it asks the owner to open a session. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
 - A brief names the change, the stage skill, the files and the scope of the round, and says nothing about what the work contains or what the result should be. It does not repeat the manifest's `constraints`: every stage reads them. When stages run side by side, each brief says so, and this session merges their findings into the ledger when they end; see "Sessions" in `references/principles.md`.
 - A stage session never starts another one. If a review finds issues, they come back here to be fixed; if QA finds a defect, the fix is made here and re-verified as "Fixing and re-verifying" in `references/procedures.md` says.

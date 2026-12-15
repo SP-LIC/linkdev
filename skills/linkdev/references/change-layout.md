@@ -74,14 +74,14 @@ stage: intake | review-spec | review-code | qa | accept
 verdict: pass | conditional | fail
 round: 1
 independent: true | false
-by: <who ran it: tool or model name, "sub-agent of <session>", or a person>
+by: <who ran it: tool or model name with what it did, such as "review sub-agent of <session>", or a person>
 date: <YYYY-MM-DD>
 blocking: <number of open blocking issues>
 waived: <ledger IDs the verdict relies on, or none>
 ---
 ```
 
-The header describes the latest finished round and is updated when a round ends. Earlier rounds stay below as their own sections.
+Two contexts never go by the same words in `by`: `linkdev check` compares it with "Fixed by" in the ledger. The header describes the latest finished round and is updated when a round ends. Earlier rounds stay below as their own sections.
 
 ## IDs
 

@@ -5,7 +5,7 @@ description: Implement a confirmed cross-end proposal - change the shared contra
 
 # Contract rollout, implementation per end, integration (gates G6–G8)
 
-Follow `tasks.md` strictly in order and tick each task the moment it is done. This stage runs in the entry session.
+Follow `tasks.md` strictly in order and tick each task the moment it is done. This stage belongs to the entry session, which may hand the implementation of an end to an implementing context; see "Who implements" below.
 
 Read `../linkdev/references/principles.md` and, in `../linkdev/references/procedures.md`, "Environment and commands" and "Verification without changing code". Load the manifest.
 
@@ -27,6 +27,21 @@ Commands in the manifest come in four forms; handle them as described under "Env
 - A verification task is ticked only with its evidence written under it: which means was used and what was observed. "The code was written" is not evidence.
 - A task that cannot be done stays unticked. If the cause is a missing capability, cite the entry that covers it (`W-n` or `local: name`); if nothing covers it yet, raise one question to the owner, record the answer as a waiver or deferral, and cite it from then on.
 - A gate is ticked when every task under its tag is ticked or covered that way.
+
+## Who implements
+
+Contract rollout, integration and the owner walkthrough are done by the entry session. Each end's section of `tasks.md` is done by the entry session too, or handed to an implementing context: a session or sub-agent that does that one section and stops. The entry session chooses per end, and no choice is a deviation:
+
+- hand an end on when its section is long, when much existing code must be read for it, or when the tool has already summarized this conversation;
+- keep an end that is small, and keep every end on the light path.
+
+When an end is handed on:
+
+- Save the state first (`linkdev state --save`) and compare when the context returns: the files listed are what it changed.
+- The brief names the change directory, the end and its section of `tasks.md`. The context reads the contract, that end's section of `design.md` and its rule files, follows this skill for that section, ticks its tasks with their evidence, and returns what it did not finish and why.
+- It changes neither the contract nor another end. When the contract or the design must change, or a task is blocked, it stops and returns.
+- Ends may be implemented side by side once G6 is ticked. Each context then edits only the lines of its own section in `tasks.md` and leaves `ledger.md` and `gates.md` alone, returning what belongs there: questions, temporary changes, problems found.
+- It never reviews what it wrote. Under "Fixed by" it names itself with the end it works on, so that it cannot be taken for another context.
 
 ## 1. Contract rollout (G6)
 
@@ -63,9 +78,9 @@ Integration shows only that the flows run. It does not replace QA.
 
 ## Fixing what reviews and QA send back
 
-Issues from code review, defects from QA, and issues from acceptance on the light path come back to this session. The table "Fixing and re-verifying" in `procedures.md` says who re-verifies what.
+Issues from code review, defects from QA, and issues from acceptance on the light path come back to the entry session. It makes a small fix itself and may hand a larger one to an implementing context for that end, briefed with the issue IDs. The table "Fixing and re-verifying" in `procedures.md` says who re-verifies what.
 
-1. Fix the issue. Mark it fixed in the ledger, with the files changed, and write this session under "Fixed by". Do not close it yourself.
+1. Fix the issue. Mark it fixed in the ledger, with the files changed, and write whoever made the fix under "Fixed by". Do not close it yourself.
 2. A fix after code review is re-verified by a fresh context, limited to the issues and the diff of the fix.
 3. A fix after QA is first reviewed as a diff by a fresh context, then covered by QA regression.
 4. This session does not start those stages in a chain. Report to the owner what is fixed and which stage must run next, or start that one stage if the tool allows and wait for it.
