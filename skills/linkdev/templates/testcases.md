@@ -42,7 +42,7 @@ Cases are kept in one format only: the tables below. When the change covers more
 
 ## Missing information
 
-Each item is a `Q-n` in the ledger. List the IDs and the cases they hold back.
+Each item is a `Q-n` in the ledger. List the IDs and the cases they hold back. When the entry session said this stage runs in parallel with another, write each question here in full with a temporary ID `NEW-n` and leave `ledger.md` alone; the entry session moves it into the ledger.
 
 | Ledger ID | Cases that cannot be designed until it is answered |
 |---|---|

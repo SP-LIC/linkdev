@@ -1,6 +1,6 @@
 # Ledger - <change-name>
 
-The single record of questions, decisions, waivers, issues and temporary changes for this change. Record each thing once, here; other documents refer to it by ID. Search before adding.
+The single record of questions, decisions, waivers, issues and temporary changes for this change. Record each thing once, here; other documents refer to it by ID. Search before adding. Keep a row to one or two sentences, the conclusion and its anchor: the detail is in the report that raised it.
 
 ## Waiting for the owner
 
@@ -16,7 +16,7 @@ Type: answer (to a question), amendment (changes the contract after G5), deviati
 
 | ID | Type | Decision | Decided by, date | Replaces wording | Affects |
 |---|---|---|---|---|---|
-| D-1 | | | | <exact old phrases, separated by `;`, or none> | <files or sections to update> |
+| D-1 | | | | <exact old phrases, separated by `;`, or none; never an ID> | <files or sections to update> |
 
 ## Waivers and deferrals
 

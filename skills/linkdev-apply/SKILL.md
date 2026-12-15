@@ -57,6 +57,7 @@ Go end by end in the manifest's `order`. For each end:
 3. Confirm at runtime whatever the design marked as observable only at runtime.
 4. Fill in `integration.md` from `../linkdev/templates/integration.md`. Problems found are issues in the ledger.
 5. Save runtime verification scripts that will be useful again in `tools/` in the workspace and register them in the manifest; do not leave them in a temporary directory.
+6. **Owner walkthrough.** Before any review, show the owner the four things `integration.md` lists under "Owner walkthrough": the feature running, the structure of what was authored, where the config went, and which existing files changed. This is the cheapest moment for the owner to say what they would do differently. Record each thing they ask for as a decision, and a convention among them as "Conventions the owner sets" in `procedures.md` says; make the changes, then tick the task. The owner may waive the walkthrough like any other task.
 
 Integration shows only that the flows run. It does not replace QA.
 
@@ -86,4 +87,4 @@ The tasks tagged `[G11]` are prepared here and finished at archive.
 
 ## When done
 
-Update the "Now" block of `gates.md`. Summarize for the owner: tasks completed, verification done and the evidence, what is covered by waivers or deferrals, remaining manual tasks. Say what comes next in a fresh context: `linkdev-review-code` and then `linkdev-qa` on the full path, `linkdev-accept` on the light path.
+Update the "Now" block of `gates.md`. Summarize for the owner: tasks completed, verification done and the evidence, what is covered by waivers or deferrals, remaining manual tasks. Say whether the owner walkthrough is done, and what comes next in a fresh context: `linkdev-review-code` and then `linkdev-qa` on the full path, `linkdev-accept` on the light path.

@@ -35,6 +35,13 @@ project:
   summary: ""                # one or two sentences: what it is and which ends it has
   doc_language: en           # language of the documents the workflow produces
 
+# -- Constraints ------------------------------------------------------------
+# Rules that bind every session in this project, stage sessions and sub-agents included,
+# one line each: what must not be run, touched or committed, and what to do instead.
+# Every stage reads them when it loads the manifest, so a brief need not repeat them.
+# Constraints that hold only on one machine go under constraints in linkdev.local.yaml.
+constraints: []
+
 # -- Ends -------------------------------------------------------------------
 # Name the ends freely (server / client / admin ...); any number.
 # order sets the implementation order: the side that provides the protocol first,
@@ -59,7 +66,9 @@ ends:
                              # asking and states the substitution in its report,
                              # e.g. - "fallback: text search for forbidden calls, plus a command-line build where possible"
     readonly_paths: []       # paths the AI must not modify: generated output, config maintained by others
-    commit: none             # commit conventions of this repository: message format, hooks, what must go in together
+    commit: none             # commit conventions of this repository: message format, hooks, what must go in together;
+                             # whether generated output and exported config are committed here, by whom and in which
+                             # flow, and which of them must go in as a complete set
 
   client:
     stack: ""
@@ -117,6 +126,8 @@ integration:
   gm_commands: none          # the debug or GM commands: where the list is, and the ones needed most often with their syntax
   state_setup: none          # how to bring an account into a given state: commands, scripts, admin tools
   state_reset: none          # how to undo one-time state so a flow can be run again, or none (then each run needs a fresh account)
+  time_control: none         # how to shorten or skip waiting for a timer, a cooldown or a day change; none means such
+                             # cases need a temporary change each time, and a round stops to report before it waits
   fault_injection: none      # how to cause request failure, timeout, disconnect, reconnect; none means such cases need another environment
   runtime_inspection: none   # how to read state and trigger actions in the running program without changing code
                              # (e.g. an editor bridge that executes code), with an example
@@ -131,6 +142,8 @@ qa:
     known_errors: none       # list of errors known to be ignorable
     interruptions: none      # popups and the like that interrupt flows, and how to handle them
   manual_owner: ""           # who executes manual cases
+  round_budget: none         # how long a QA or acceptance round may take, first round and regression round;
+                             # a round that passes it reports before going on. none: the round states its own estimate
 
 # -- Delivery ---------------------------------------------------------------
 delivery:

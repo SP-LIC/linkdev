@@ -74,7 +74,7 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 
 **Two paths, sized to the change.** A small change (a few fields or up to three messages, no new config table, nothing risky or uncertain) takes the light path: five gates and one fresh session. Everything else takes the full path of eleven gates. Both keep the same three things: the contract is confirmed before code changes, acceptance is done by a context that did not write the code, and progress lives in files.
 
-**One ledger per change.** Questions for the owner, decisions, waivers and deferrals, issues and temporary changes are recorded once, in `ledger.md`; every other document refers to them by ID. A decision is made once and cited afterwards; a gap is not raised again at every gate.
+**One ledger per change.** Questions for the owner, decisions, waivers and deferrals, issues and temporary changes are recorded once, in `ledger.md`; every other document refers to them by ID. A row is a sentence or two, the conclusion and where it applies; the detail stays in the report that raised it. A decision is made once and cited afterwards; a gap is not raised again at every gate.
 
 **Clear sessions.** Only the session the owner talks to starts a stage. Reviews and QA run in a fresh context, never fix what they review, and never start another stage.
 
@@ -94,7 +94,7 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 |---|---|---|---|
 | G2 | Proposal: contract and acceptance checklist in one document, plus tasks | `linkdev-propose` | `proposal.md`, `tasks.md` |
 | G5 | Owner confirms the proposal | — | |
-| G8 | Contract rollout, implementation, integration | `linkdev-apply` | Code |
+| G8 | Contract rollout, implementation, integration, owner walkthrough | `linkdev-apply` | Code |
 | G10 | Acceptance: code review and the checklist, in one fresh session | `linkdev-accept` | `acceptance.md` |
 | G11 | Owner approves archiving | `linkdev-archive` | Archive |
 
@@ -112,7 +112,7 @@ The conditions for taking it, and how to switch to the full path when a change o
 | G5 | Owner confirms the proposal | — | |
 | G6 | Contract rollout | `linkdev-apply` | Contract source changes, generated output for every end |
 | G7 | Implementation per end | `linkdev-apply` | Code, verified per end |
-| G8 | Integration | `linkdev-apply` | `integration.md` |
+| G8 | Integration, then the owner walkthrough: the owner sees the feature running, what was authored, where the config went and which files changed, before any review | `linkdev-apply` | `integration.md` |
 | G9 | Code review | `linkdev-review-code` | `review-code.md` |
 | G10 | QA | `linkdev-qa` | `qa-report.md` |
 | G11 | Owner approves archiving | `linkdev-archive` | Archive |
@@ -174,15 +174,16 @@ linkdev check --listed        # search only listed and unpushed files for LINKDE
 
 It reads the change's files and reports, with file and line:
 
-- wording that a decision replaced but that still appears in the proposal, contract, design, specs, tasks or test cases;
+- wording that a decision replaced but that still appears in the proposal, contract, design, specs, tasks or test cases, matched as whole words (`I-9` is not found in `I-91`); as notes, a decision that names only IDs as replaced wording, and replaced wording shorter than four characters;
 - ledger IDs that are referenced but not defined;
 - gates ticked while tasks under their tag are unticked and not covered by a waiver;
 - temporary changes not yet removed, and `LINKDEV-TEMP` markers still present in the code of the repositories;
 - fixed values in the ledger written in another language or misspelled;
 - issues marked closed that name no report, and issues fixed and re-verified by the same one ("Fixed by" equals the `by` of the report that closed them);
 - report headers with an unknown `stage` or `verdict`, and, as a note, reports that say `independent: false`;
+- findings with a temporary ID `NEW-n` that a stage run in parallel left in its report and that are not yet merged into the ledger;
 - JSON blocks and files that do not parse;
-- open questions and issues awaiting re-verification, as notes.
+- open questions, issues awaiting re-verification, and ledger rows long enough to hold detail that belongs in a report, as notes.
 
 The exit code is 1 when it finds problems. It changes nothing.
 

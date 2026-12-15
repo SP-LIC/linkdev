@@ -24,7 +24,7 @@ The first unticked gate is the current stage. When ticking, append the date; for
 - [ ] G5 **Owner confirms the proposal** (confirmed by:  date:  )
 - [ ] G6 Contract rollout: every task tagged `[G6]` ticked
 - [ ] G7 Implementation per end: every task tagged `[G7]` ticked, including each end's verification tasks
-- [ ] G8 Integration: every task tagged `[G8]` ticked; `integration.md` filled
+- [ ] G8 Integration: every task tagged `[G8]` ticked, including the owner walkthrough; `integration.md` filled
 - [ ] G9 Code review: `review-code.md` verdict is pass; no temporary change left
 - [ ] G10 QA: `qa-report.md` verdict is pass
 - [ ] G11 **Owner approves archiving** (confirmed by:  date:  ); every task tagged `[G11]` ticked

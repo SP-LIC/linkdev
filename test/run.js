@@ -234,6 +234,43 @@ test('check reports fixed values written in another language', () => {
   has(run(change, 'check').out, 'I-1 has status "done"');
 });
 
+test('replaced wording is matched as whole words, and a bare ID or a short phrase is only noted', () => {
+  setUpChange();
+  const row = '| D-1 | amendment | Use a base address plus a relative path | owner | image number; `without http` | contract 6 |';
+  const withRows = (...rows) => LEDGER.replace(row, [row].concat(rows).join('\n'));
+  write(path.join(change, 'ledger.md'), withRows(
+    '| D-2 | answer | Keep the old limit | owner | I-9 | none |',
+    '| D-3 | amendment | The limit is 30 | owner | limit10; id | contract 2 |'));
+  write(path.join(change, 'design.md'), 'See I-91 and I-9 for the cause. The limit10 rule is gone, but limit100 and xlimit10 stay. An id is not a guide.\n');
+  write(path.join(change, 'review-spec.md'), '# Review\nI-1 was raised.\n');
+  let r = run(change, 'check');
+  lacks(r.out, 'still says "I-9"');
+  has(r.out, 'D-2 name only ledger IDs under "Replaces wording"');
+  has(r.out, 'design.md:1 still says "limit10", replaced by D-3');
+  has(r.out, 'D-3 lists "id" under "Replaces wording"');
+  has(r.out, 'design.md:1 still says "id"');
+  write(path.join(change, 'design.md'), 'limit100 and xlimit10 stay. A guide is not a grid.\n');
+  r = run(change, 'check');
+  lacks(r.out, 'still says "limit10"');
+  lacks(r.out, 'still says "id"');
+});
+
+test('check notes ledger rows that carry detail and findings not yet merged', () => {
+  setUpChange();
+  write(path.join(change, 'ledger.md'), LEDGER.replace('Reward sent twice', 'Reward sent twice. ' + 'More detail. '.repeat(40)));
+  write(path.join(change, 'review-code.md'), '# Code review\n| NEW-1 | blocking | a |\nSee NEW-2 and RENEW-3.\n');
+  let r = run(change, 'check');
+  has(r.out, '1 ledger row(s) are longer than 400 characters (I-1)');
+  has(r.out, 'note     review-code.md holds findings not yet merged into ledger.md: NEW-1, NEW-2');
+  lacks(r.out, 'NEW-3');
+  write(path.join(change, 'gates.md'), '- [x] G8 c (with W-1)\n- [x] G11 e\n');
+  r = run(change, 'check');
+  has(r.out, 'problem  review-code.md holds findings not yet merged into ledger.md: NEW-1, NEW-2, but G11 is ticked');
+  fs.rmSync(path.join(change, 'review-code.md'));
+  write(path.join(change, 'ledger.md'), LEDGER);
+  lacks(run(change, 'check').out, 'longer than');
+});
+
 test('check run from the repository covers every change, and a clean change passes', () => {
   setUpChange();
   const clean = path.join(repo, 'linkdev', 'changes', 'clean');

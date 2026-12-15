@@ -18,6 +18,7 @@ Light path: code review and the acceptance checklist in one pass. The header des
 ### Scope
 
 - Kind of round: <full | re-verification of I-n>
+- Time budget, and time taken:
 - Code reviewed: <the diff of each end and of the contract source>
 - Environment and accounts used:
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
@@ -46,15 +47,27 @@ Counted over checks not covered by a waiver or deferral. Evidence files go in `e
 
 | ID | Result | Evidence |
 |---|---|---|
-| | passed / failed / cannot execute | <command output, log excerpt, file in evidence/> |
+| | passed / failed / cannot execute | <the value read or the log excerpt, in words; a file in evidence/ only where words cannot carry it; "injected" when judged by injection> |
 
 ### Ledger entries from this round
 
-Details are in `ledger.md`; do not repeat them here.
+Each ID has a short row in `ledger.md`.
 
 - Raised: <I-n, Q-n, ...>
 - Re-verified and closed: <I-n, ...>
 - Relied on: <W-n, D-n, local: name>
+
+### Details
+
+Under each ID, what its ledger row leaves out: evidence, reasoning, steps to reproduce. Omit an ID whose row says everything.
+
+### Findings to merge
+
+Only when the entry session said this stage runs in parallel with another. Findings are then listed here with temporary IDs `NEW-n` and not written to `ledger.md`; the entry session moves them into the ledger and replaces the IDs.
+
+| Temporary ID | Kind and severity | Finding | Anchor | Owner |
+|---|---|---|---|---|
+| | | | | |
 
 ### Checks not executed here
 

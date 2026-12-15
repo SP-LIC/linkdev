@@ -502,6 +502,27 @@ function sameWords(a, b) {
   return norm(a) === norm(b);
 }
 
+const ONLY_IDS = /^[QDWIT]-\d+(?:[\s,，、]+[QDWIT]-\d+)*$/;
+const SHORT_PHRASE = 4;   // replaced wording shorter than this is likely to match unrelated text
+const LONG_ROW = 400;     // a ledger row states a conclusion; the detail is in the report that raised it
+const UNMERGED = /(^|[^A-Za-z0-9_-])(NEW-\d+)(?![A-Za-z0-9_-])/g;
+
+/**
+ * Whether the line contains the phrase as written. A phrase that starts or ends with a
+ * letter, digit or underscore must not continue into another one: "I-9" is not in "I-91".
+ */
+function containsPhrase(line, phrase) {
+  const word = /[A-Za-z0-9_]/;
+  for (let at = line.indexOf(phrase); at >= 0; at = line.indexOf(phrase, at + 1)) {
+    const before = at > 0 ? line[at - 1] : '';
+    const after = line[at + phrase.length] || '';
+    const startOk = !word.test(phrase[0]) || !word.test(before);
+    const endOk = !word.test(phrase[phrase.length - 1]) || !word.test(after);
+    if (startOk && endOk) return true;
+  }
+  return false;
+}
+
 function cells(line) {
   const t = line.trim();
   if (!t.startsWith('|')) return null;
@@ -516,7 +537,7 @@ function isPlaceholder(text) {
 
 /** Reads ledger.md. Fixed values in its tables stay in English in every language. */
 function parseLedger(file) {
-  const ledger = { ids: new Set(), openQuestions: [], decisions: [], waivers: [], issues: [], temps: [], invalid: [] };
+  const ledger = { ids: new Set(), openQuestions: [], decisions: [], waivers: [], issues: [], temps: [], invalid: [], long: [] };
   const expect = (row, what, value, allowed) => {
     const v = (value || '').trim().toLowerCase();
     if (!allowed.some((a) => v.startsWith(a))) {
@@ -537,11 +558,15 @@ function parseLedger(file) {
     const id = c[0];
     ledger.ids.add(id);
     const row = { id, line: i + 1, cells: c };
+    if (c[main].length > LONG_ROW) ledger.long.push(id);
     if (m[1] === 'Q') {
       if (section === 1) ledger.openQuestions.push(row); // the first section holds what waits for the owner
     } else if (m[1] === 'D') {
       const raw = isPlaceholder(c[4]) || /^(none|-|n\/a)$/i.test(c[4] || '') ? '' : c[4];
-      row.replaces = raw.split(';').map((p) => p.trim().replace(/^[`"'“”‘’]+|[`"'“”‘’]+$/g, '').trim()).filter((p) => p.length >= 2);
+      const phrases = raw.split(';').map((p) => p.trim().replace(/^[`"'“”‘’]+|[`"'“”‘’]+$/g, '').trim()).filter((p) => p.length >= 2);
+      // A cell that only names ledger IDs gives no wording to search for.
+      row.replacesIds = phrases.some((p) => ONLY_IDS.test(p));
+      row.replaces = phrases.filter((p) => !ONLY_IDS.test(p));
       expect(row, 'type', c[1], ['answer', 'amendment', 'deviation']);
       ledger.decisions.push(row);
     } else if (m[1] === 'W') {
@@ -645,11 +670,18 @@ function checkChange(dir, scans) {
     for (const text of ledger.invalid) problems.push(text);
 
     // 1. wording a decision replaced that is still present
+    const bareIds = ledger.decisions.filter((d) => d.replacesIds).map((d) => d.id);
+    if (bareIds.length) {
+      notes.push(bareIds.join(', ') + ' name only ledger IDs under "Replaces wording": nothing was searched for them; write the exact old phrases, or none');
+    }
     for (const d of ledger.decisions) {
       for (const phrase of d.replaces) {
+        if (phrase.length < SHORT_PHRASE) {
+          notes.push(d.id + ' lists "' + phrase + '" under "Replaces wording": wording this short may match unrelated text (ledger.md:' + d.line + ')');
+        }
         for (const file of livingFiles(dir)) {
           readLines(file).forEach((line, i) => {
-            if (line.includes(phrase) && !line.includes(d.id)) {
+            if (containsPhrase(line, phrase) && !containsPhrase(line, d.id)) {
               problems.push(path.relative(dir, file) + ':' + (i + 1) + ' still says "' + phrase + '", replaced by ' + d.id);
             }
           });
@@ -714,11 +746,17 @@ function checkChange(dir, scans) {
 
     // 5. open questions
     for (const q of ledger.openQuestions) notes.push('waiting for the owner: ' + q.id + ' ' + (q.cells[1] || ''));
+
+    // 6. rows that carry the detail a report should hold
+    if (ledger.long.length) {
+      notes.push(ledger.long.length + ' ledger row(s) are longer than ' + LONG_ROW + ' characters (' + ledger.long.slice(0, 5).join(', ') +
+        (ledger.long.length > 5 ? ', ...' : '') + '): a row states the conclusion and its anchor; the detail belongs in the report that raised it');
+    }
   } else {
     notes.push('no ledger.md: ledger checks skipped (a change started under an earlier version, or not yet created)');
   }
 
-  // 6. gates ticked over unticked tasks
+  // 7. gates ticked over unticked tasks
   if (isFile(tasksFile)) {
     const tasks = parseTasks(tasksFile);
     const tagged = tasks.filter((t) => t.tag);
@@ -738,7 +776,7 @@ function checkChange(dir, scans) {
     }
   }
 
-  // 7. temporary-change markers still in the repositories
+  // 8. temporary-change markers still in the repositories
   const ws = findWorkspace(dir).dir;
   if (ws) {
     const repoPaths = readLocalPaths(ws);
@@ -770,7 +808,7 @@ function checkChange(dir, scans) {
     }
   }
 
-  // 8. report headers
+  // 9. report headers
   for (const report of REPORTS) {
     const file = path.join(dir, report);
     if (!isFile(file)) continue;
@@ -789,7 +827,21 @@ function checkChange(dir, scans) {
     }
   }
 
-  // 9. JSON
+  // 10. findings a stage that ran in parallel left in its own file, not yet merged into the ledger
+  for (const file of listFiles(dir, ['.md'])) {
+    if (file === ledgerFile) continue;
+    const ids = new Set();
+    for (const line of readLines(file)) {
+      let m;
+      UNMERGED.lastIndex = 0;
+      while ((m = UNMERGED.exec(line)) !== null) ids.add(m[2]);
+    }
+    if (ids.size === 0) continue;
+    const text = path.relative(dir, file) + ' holds findings not yet merged into ledger.md: ' + Array.from(ids).join(', ');
+    if (ticked('G11')) problems.push(text + ', but G11 is ticked'); else notes.push(text);
+  }
+
+  // 11. JSON
   checkJson(dir, problems);
 
   console.log(name + ': ' + (problems.length ? problems.length + ' problem(s)' : 'no problems'));

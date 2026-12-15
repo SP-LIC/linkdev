@@ -7,7 +7,7 @@ description: Independently review the proposal documents of a cross-end change (
 
 Judge whether this set of documents is sufficient to guide every end's implementation. Review only: never edit the documents under review, even to fix something obvious.
 
-Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-spec`. Findings go into `ledger.md`; the report lists their IDs.
+Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-spec`. Findings go into `ledger.md`; the report lists their IDs. When the entry session said this stage runs in parallel with another, findings go into the report instead; see "Sessions" in `principles.md`.
 
 ## Kinds of round
 
@@ -36,15 +36,15 @@ Every document in the change directory, including the ledger; the rule files lis
 
 ## Claims about existing behavior
 
-Open the "Existing behavior relied on" table in `design.md` and check every row against the code at the location given. Fill in the corresponding table of the report.
+Open the "Existing behavior relied on" table in `design.md` and check every row against the code named. For a row backed by a run, check that the record says what was run and what was observed, and that the statement follows from it. Fill in the corresponding table of the report.
 
 - The code says otherwise: blocking issue.
-- A statement in the documents about existing behavior that has no code location, in the table or anywhere in the prose: blocking issue.
+- A statement in the documents about existing behavior that has no evidence, in the table or anywhere in the prose: blocking issue.
 - Something left "to be confirmed during integration" that reading the code can settle: settle it now and report the result; leaving it was a blocking issue.
 
 ## Config fields
 
-For every row of the config table in `contract.md`: there is a real sample value given by the owner, not composed by the author; there is a precedent with a code location; and the existing loading path, read in the code, handles the sample value as it stands. Any of these missing or false is a blocking issue.
+For every row of the config table in `contract.md`: there is a real sample value given by the owner, not composed by the author; there is a precedent with a code location; and the existing loading path, read in the code, handles the sample value as it stands. Any of these missing or false is a blocking issue. So is a new row with no source table named, and an identifier not checked against the latest version of the source.
 
 ## Cross-end contract checks
 
@@ -81,4 +81,4 @@ For each end, compare the design against every mandatory item in that end's rule
 
 ## The owner's confirmation (G5)
 
-G5 is handled by the entry session, not here: it summarizes for the owner the contract, the scope of change in each end, remaining high-severity issues, manual tasks, and the waivers and deferrals already decided. When the owner explicitly agrees, it writes the confirmer and the date on the G5 line. Never tick it without explicit agreement.
+G5 is handled by the entry session, not here: it summarizes for the owner the contract, the scope of change in each end, remaining high-severity issues, what is listed as "undecided, not implemented", manual tasks, and the waivers and deferrals already decided. When the owner explicitly agrees, it writes the confirmer and the date on the G5 line. Never tick it without explicit agreement.

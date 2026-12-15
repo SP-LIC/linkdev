@@ -7,7 +7,7 @@ description: Independently review the code of a cross-end change - check each en
 
 Review only: never modify code, even to fix something obvious.
 
-Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-code`. Findings go into `ledger.md`; the report lists their IDs.
+Read `../linkdev/references/principles.md` first and load the manifest. Report template: `../linkdev/templates/review-report.md`, header `stage: review-code`. Findings go into `ledger.md`; the report lists their IDs. When the entry session said this stage runs in parallel with another, findings go into the report instead; see "Sessions" in `principles.md`.
 
 ## Kinds of round
 
@@ -15,7 +15,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Report t
 |---|---|---|
 | Full | First review, after G8 | Everything below |
 | Re-verification | After the implementer fixed review issues | The issues marked fixed, and the diff of the fixes |
-| Review of a fix | After a QA defect was fixed | The diff of the fix, and whether it follows the contract and the end's rules |
+| Review of a fix | After a QA defect was fixed | The diff of the fix, and whether it follows the contract and the end's rules. Name the cases the fix touches: the regression runs those, the failed cases and P0 |
 
 A full round needs a new session; the other two may use a sub-agent. See "Sessions" in `principles.md`.
 

@@ -20,6 +20,10 @@ paths:
 #   decided   who decided and when
 unavailable: []
 
+# Rules that bind every session on this machine only, one line each (for example a program
+# that must not be restarted from a script here). Project-wide ones go into linkdev.yaml.
+constraints: []
+
 # How a stage that needs a fresh context is started with the AI tool used here:
 #   owner-session   the owner opens a new session for the stage (the default)
 #   entry-session   the entry session can start a separate session and wait for it

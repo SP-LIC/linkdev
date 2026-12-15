@@ -36,7 +36,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Template
 | Execution | Automatic, semi-automatic (the AI sets up state, then observes), or manual |
 | Source anchor | The spec item, contract section or requirement paragraph it comes from |
 
-Set environment and execution by what the manifest actually provides: a protocol-level case can be automatic only if a protocol test client exists; a case that needs a disconnect belongs to an environment where `fault_injection` can cause one; visual quality and feel are manual.
+Set environment and execution by what the manifest actually provides: a protocol-level case can be automatic only if a protocol test client exists; a case that needs a disconnect belongs to an environment where `fault_injection` can cause one; a case that waits on a timer or a day change says how `time_control` shortens it; visual quality and feel are manual.
 
 ## Minimum coverage
 
@@ -56,7 +56,7 @@ If an item truly does not apply, write the reason in the table.
 1. Confirm this context did not write the proposal under test. A sub-agent is acceptable here under the conditions in "Sessions" of `principles.md`.
 2. Read the input and list every entry point, flow, branch, state and error code.
 3. Write a case for each.
-4. For behavior that is not stated: write cases for the part that is certain; record the uncertain part as a question in the ledger and list it under missing information. Do not guess the implementation.
+4. For behavior that is not stated: write cases for the part that is certain; record the uncertain part as a question in the ledger and list it under missing information. Do not guess the implementation. When the entry session said this stage runs in parallel with another, leave `ledger.md` and `gates.md` alone and write the questions as the template says.
 5. **Fill in the execution plan**: which cases run in which environment; how many fresh accounts or one-time states the P0 and P1 cases consume and how state is reset between runs; which cases need fault injection the project does not have. Whatever cannot be run in the main environment is raised now as one question to the owner: defer those cases to another environment, or waive them. The answer becomes a waiver or deferral that QA will cite. Do not leave this to be discovered at QA.
 6. If `qa.case_format` is registered, note in the plan which P0 cases suit conversion to the project's automation format. The conversion is a delivery task in `tasks.md`.
 7. Self-check before writing the file:

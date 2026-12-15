@@ -29,12 +29,24 @@ The header describes the latest round. Add a new "Round" section for each round;
 
 ### Ledger entries from this round
 
-Details are in `ledger.md`; do not repeat them here.
+Each ID has a short row in `ledger.md`.
 
 - Raised: <I-n, Q-n, ...>
 - Re-verified and closed: <I-n, ...>
 - Still open: <I-n, ...>
 - Relied on: <W-n, D-n, local: name>
+
+### Details
+
+Under each ID, what its ledger row leaves out: evidence, reasoning, steps to reproduce. Omit an ID whose row says everything.
+
+### Findings to merge
+
+Only when the entry session said this stage runs in parallel with another. Findings are then listed here with temporary IDs `NEW-n` and not written to `ledger.md`; the entry session moves them into the ledger and replaces the IDs.
+
+| Temporary ID | Kind and severity | Finding | Anchor | Owner |
+|---|---|---|---|---|
+| | | | | |
 
 ### Dimensions
 
@@ -46,7 +58,7 @@ Details are in `ledger.md`; do not repeat them here.
 
 | Statement in the documents | Evidence given | Checked against the code |
 |---|---|---|
-| | <file and line> | confirmed / wrong: I-n / no evidence: I-n |
+| | <code read, or run recorded> | confirmed / wrong: I-n / no evidence: I-n |
 
 ### Rule compliance
 

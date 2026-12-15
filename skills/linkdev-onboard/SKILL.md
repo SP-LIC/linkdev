@@ -34,7 +34,7 @@ Read `../linkdev/references/principles.md` and "Environment and commands" in `..
    - Stack; how it is built or statically checked; how it is tested; how it is started locally; where its logs are.
    - Verification means and what each covers, in priority order. Mark a means the owner insists on with the prefix `required:`. When the owner agrees that another means may stand in for one that is unavailable, list it right after that one with the prefix `fallback:` and say what it checks.
    - Paths the AI must not modify: generated output, config maintained by others.
-   - Commit conventions: message format, hooks, what must go into a commit together.
+   - Commit conventions: message format, hooks, what must go into a commit together; whether generated output and exported config are committed in this repository, by whom and in which flow, and which of them must go in as a complete set.
 3. **Explore the shared contract source.**
    - Format and location of the protocol source; conventions for protocol codes, naming, error codes. When conventions are not written down, derive them from the existing files, write them into the manifest, and note that they are derived.
    - Format and location of the config source; whether a schema description exists; who maintains config data.
@@ -48,25 +48,27 @@ Read `../linkdev/references/principles.md` and "Environment and commands" in `..
    - test accounts: how to get one, how many can be had, what a run consumes;
    - the debug or GM commands: where the list is and the syntax of the ones used most;
    - how to bring an account into a given state, and how to reset one-time state so a flow can be run again;
+   - how to shorten or skip waiting for a timer, a cooldown or a day change;
    - how to cause request failure, timeout, disconnect and reconnect;
    - how to read state and trigger actions in the running program without changing code, with a working example;
    - the environments tests run in, and what only each one can show.
-6. **Explore QA and delivery.** Built-in test automation and its case format, errors known to be ignorable, popups that interrupt flows; when commits are made and who decides; what a feature usually depends on outside the repositories (config data, remote config, published resources) and who ships it.
-7. **Register project-specific definitions.** Put the location of any existing review, test-case generation or QA definition under `roles`. Register only; do not copy.
-8. **Write `linkdev.yaml`.** Fill in the template. Write real commands wherever possible: a plain command when it runs anywhere; `run` with `needs` when it depends on an operating system or program; `manual` only when a person must do it.
-9. **Run every command once.** For every command in the manifest:
+6. **Explore QA and delivery.** Built-in test automation and its case format, errors known to be ignorable, popups that interrupt flows, how long a QA round may take; when commits are made and who decides; what a feature usually depends on outside the repositories (config data, remote config, published resources) and who ships it.
+7. **Ask for the standing constraints.** What no session may run, touch or commit in this project, and what to do instead: a script that must not be used, a working copy that must not be updated, files that belong to someone else. Write them under `constraints`, one line each; those that hold only on this machine go under `constraints` in `linkdev.local.yaml`. Every stage reads them, so they are never repeated in a brief.
+8. **Register project-specific definitions.** Put the location of any existing review, test-case generation or QA definition under `roles`. Register only; do not copy.
+9. **Write `linkdev.yaml`.** Fill in the template. Write real commands wherever possible: a plain command when it runs anywhere; `run` with `needs` when it depends on an operating system or program; `manual` only when a person must do it.
+10. **Run every command once.** For every command in the manifest:
    - no side effects and the environment satisfies its `needs`: run it now and record the result;
    - the environment does not satisfy its `needs`: say exactly what is missing and how to install it, and ask the owner to choose between installing it now and a standing decision. Record the decision under `unavailable` in `linkdev.local.yaml`;
    - it has side effects: do not run it; confirm its wording with the owner.
    A command that was never run successfully by anyone is a gap, not a fact.
-10. **Give a solution for every gap.** Listing gaps is not enough. For each one:
+11. **Give a solution for every gap.** Listing gaps is not enough. For each one:
     - If it can be solved inside the workspace, solve it now: write a read-only check script, derive a written convention from existing files, consolidate scattered commands into one. Verify the result against the project's real files and register its usage in the manifest.
     - If it needs a change in a repository, write exactly what to change, where, and why, and wait for agreement.
     - If it needs a one-time preparation by a person (installing a program, connecting a tool), write the exact steps.
     - If it cannot be solved for now, write the interim practice and what it costs.
     Record each gap with the four fields of the template: what is missing, which stage it affects, the solution, the status.
-11. **Write the workspace entry.** Ask the owner whether to create `AGENTS.md` in the workspace from `../linkdev/templates/agents-snippet.md`, followed by the project's own conventions for this workflow (who starts programs, which verification is required, when a change counts as cross-end). Write it after they agree.
-12. **Stop and wait for confirmation.** Explain section by section what was filled in, what is `unknown`, which commands ran and which did not, which gaps are resolved and which await the owner's decision. Do not enter any other stage before the owner confirms.
+12. **Write the workspace entry.** Ask the owner whether to create `AGENTS.md` in the workspace from `../linkdev/templates/agents-snippet.md`, followed by the project's own conventions for this workflow (who starts programs, which verification is required, when a change counts as cross-end). Write it after they agree.
+13. **Stop and wait for confirmation.** Explain section by section what was filled in, what is `unknown`, which commands ran and which did not, which gaps are resolved and which await the owner's decision. Do not enter any other stage before the owner confirms.
 
 ## Machine setup
 
@@ -76,7 +78,8 @@ Run this for a new team member, a new machine, or whenever `linkdev.local.yaml` 
 2. Look at the usual relative positions first; ask the owner about any that cannot be found.
 3. Write `paths` in `linkdev.local.yaml` and confirm each path is reachable. Make sure the workspace's `.gitignore` lists `linkdev.local.yaml`.
 4. Probe every `needs` in the manifest on this machine, including whether the `linkdev` command itself can be run here. For each one not satisfied, tell the owner what is missing and how to install it, get their decision, and record it under `unavailable`. Later stages follow these entries and do not ask again.
-5. Record under `fresh_context` how stages that need a fresh context are started with the AI tool used on this machine: the owner opens a new session, the entry session can start one, or only sub-agents are available. Ask the owner if it is not obvious.
+5. Ask whether any constraint holds on this machine only, and record it under `constraints`.
+6. Record under `fresh_context` how stages that need a fresh context are started with the AI tool used on this machine: the owner opens a new session, the entry session can start one, or only sub-agents are available. Ask the owner if it is not obvious.
 
 ## Updating the manifest
 

@@ -56,7 +56,7 @@ When a change starts, choose by the conditions in `references/light-path.md`, te
 | G3 | Test cases | `linkdev-testcases` | `testcases.md` | Fresh |
 | G4 | Proposal review | `linkdev-review-spec` | `review-spec.md` | Fresh |
 | G5 | **Owner confirms the proposal** | — | | |
-| G6–G8 | Contract rollout, implementation per end, integration | `linkdev-apply` | Code, `integration.md` | Entry session |
+| G6–G8 | Contract rollout, implementation per end, integration, owner walkthrough | `linkdev-apply` | Code, `integration.md` | Entry session |
 | G9 | Code review | `linkdev-review-code` | `review-code.md` | Fresh |
 | G10 | QA | `linkdev-qa` | `qa-report.md` | Fresh |
 | G11 | **Owner approves archiving** | `linkdev-archive` | Archive | Entry session |
@@ -70,7 +70,8 @@ The light path has gates G2, G5, G8, G10 and G11; its G10 is `linkdev-accept`, o
 This session, the one the owner talks to, is the entry session. It alone starts stages:
 
 - It runs the entry-session stages itself.
-- For a fresh stage it either tells the owner to start a new session for that stage, or starts one stage session or sub-agent itself if the tool allows. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
+- For a fresh stage it does what `fresh_context` in `linkdev.local.yaml` says: it tells the owner to start a new session for that stage, or starts one stage session or sub-agent itself. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
+- A brief names the change, the stage skill and the files. It does not repeat the manifest's `constraints`: every stage reads them. When stages run side by side, each brief says so, and this session merges their findings into the ledger when they end; see "Sessions" in `references/principles.md`.
 - A stage session never starts another one. If a review finds issues, they come back here to be fixed; if QA finds a defect, the fix is made here and re-verified as "Fixing and re-verifying" in `references/procedures.md` says.
 - Questions a stage raised are in the ledger. Put them to the owner together, and record each answer as a decision.
 - When reporting a stage's verdict to the owner, never give the verdict alone. Read the report header and say with it: every entry under `waived`, with what that entry leaves unchecked and who will do it when; whether `independent` is `false`; and whether a fallback verification means was used and what it left unverified. A `pass` reached over waivers and deferrals is reported as exactly that.
@@ -85,7 +86,7 @@ This session, the one the owner talks to, is the entry session. It alone starts 
 ## Reference
 
 - `references/principles.md`: shared principles, the ledger, sessions, waivers, severity, verdicts. Read at the start of every stage
-- `references/procedures.md`: environment and commands, verification without code changes, fixing and re-verifying, contract amendments. Read the section a stage points to
+- `references/procedures.md`: environment and commands, verification without code changes, fixing and re-verifying, contract amendments, keeping a round short, conventions the owner sets, work done ahead of a gate. Read the section a stage points to
 - `references/light-path.md`: when to take the light path and how it differs
 - `references/change-layout.md`: change directory, gate tags, report header, IDs, consistency check
 - `references/without-skills.md`: how to follow the workflow in a tool without skill support

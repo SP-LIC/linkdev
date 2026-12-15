@@ -34,7 +34,7 @@ Work through the code review table of the report:
 ## Part 2: the checklist
 
 1. **Scope of this round.** From the checklist in the proposal and the ledger, list which checks run here and which are covered by a waiver, a deferral or a `local:` entry. If checks cannot run here and nothing covers them, put one question to the owner before starting.
-2. **Accounts and state.** Work out what the round consumes and ask the owner once for everything needed.
+2. **Accounts, state and time.** Work out what the round consumes, which checks wait on a timer and how each wait is shortened, and how long the round should take; ask the owner once for everything needed. Follow "Keeping a round short" in `../linkdev/references/procedures.md`.
 3. **Prepare the environment** as the manifest's `integration` describes; handle noise as `qa.noise` says.
 4. **Run the checks**, P0 first. Reach states and paths as "Verification without changing code" in `../linkdev/references/procedures.md` says, reusing scripts in `tools/` of the workspace. A means marked `required:` must be used; if it is unavailable, stop and tell the owner. If a means is unavailable and the entry after it is marked `fallback:`, follow "Substituted verification means" in `procedures.md`: a check that needs the running program is listed under "Checks not executed here", never recorded as passed.
 5. **Record results** with evidence. Without evidence a check is not recorded as passed.
@@ -51,6 +51,6 @@ Counted over what is not covered by a waiver, a deferral or a `local:` entry:
 
 1. Search the ledger before raising anything; cite what is already there.
 2. Do Part 1, then Part 2. Record each issue in the ledger with severity, anchor and owner end. A failed P0 check is of blocking severity.
-3. In a re-verification round, check only the issues marked fixed and the diff of the fixes, rerun the checks that failed and all P0 checks, and close in the ledger what is confirmed, naming this report and round.
+3. In a re-verification round, check only the issues marked fixed and the diff of the fixes, rerun the checks that failed, the checks the fix touched and all P0 checks, and close in the ledger what is confirmed, naming this report and round.
 4. Derive the verdict, add the round to `acceptance.md`, and update its header. If `roles.publish` is registered, also publish it.
 5. On `pass`, tick G10, naming the waivers and deferrals it relies on. Update the "Now" block of `gates.md` and stop. Issues are fixed by the implementing session, not here and not by a session started from here.

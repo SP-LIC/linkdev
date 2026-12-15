@@ -43,9 +43,17 @@ Numbered steps for one complete interaction: the order of request, response and 
 
 Every config field this change reads or adds. The meaning and format of a field come from the owner, shown by a real sample value, never from the proposal's own reading. "Precedent" is an existing field of the same kind in the project: where it is filled in and how the code loads it.
 
-| Table | Field | Type | Meaning | Real sample value (from the owner) | Precedent: existing field, and how it is loaded (file and line) | Filled in by | Read by |
+| Table | Field | Type | Meaning | Real sample value (from the owner) | Precedent: existing field, and how it is loaded (file and function) | Filled in by | Read by |
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
+
+Rows this change adds or changes, and identifiers it allocates (feature numbers, table IDs, protocol codes). An identifier is checked against the latest version of the source, not a local copy.
+
+| Source table or file | Rows or identifiers | Precedent row | Checked free in the latest source: by, date |
+|---|---|---|---|
+| | | | |
+
+Text shown to the user: <the mechanism each kind of text goes through, and its precedent; or none>
 
 ## 7. Other agreements
 

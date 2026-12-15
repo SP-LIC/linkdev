@@ -7,7 +7,8 @@ Light path. This one document holds the proposal, the contract and the acceptanc
 - Requirement source:
 - Why:
 - What changes, in each end:
-- Out of scope:
+- UI: <the layout source for each screen and where its entry point is; or no UI>
+- Out of scope: <including anything still undecided, written as "undecided, not implemented">
 - Why the light path fits: <which conditions hold>
 
 ## 2. Contract
@@ -44,9 +45,17 @@ Fill in what this change touches; write "unchanged" for the rest.
 
 The meaning and format of a field come from the owner, shown by a real sample value.
 
-| Table | Field | Type | Meaning | Real sample value (from the owner) | Precedent: existing field, and how it is loaded (file and line) | Filled in by | Read by |
+| Table | Field | Type | Meaning | Real sample value (from the owner) | Precedent: existing field, and how it is loaded (file and function) | Filled in by | Read by |
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
+
+Rows this change adds or changes, and identifiers it allocates (feature numbers, table IDs, protocol codes). An identifier is checked against the latest version of the source, not a local copy.
+
+| Source table or file | Rows or identifiers | Precedent row | Checked free in the latest source: by, date |
+|---|---|---|---|
+| | | | |
+
+Text shown to the user: <the mechanism each kind of text goes through, and its precedent; or none>
 
 ### Compatibility
 
@@ -58,9 +67,9 @@ One short subsection per end: files added or changed, and what each does.
 
 ## 4. Existing behavior relied on
 
-Every claim about how existing code behaves, with the code that was read. No independent review checks these before coding, so each one must be solid.
+Every claim about how existing code behaves, with the code that was read or the run that showed it. No independent review checks these before coding, so each one must be solid.
 
-| Statement | Evidence: file and line that was read | How the design uses it |
+| Statement | Evidence: file and function that was read, or what was run and observed | How the design uses it |
 |---|---|---|
 | | | |
 

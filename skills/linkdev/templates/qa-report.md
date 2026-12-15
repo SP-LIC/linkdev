@@ -17,8 +17,10 @@ The header describes the latest round. Add a new "Round" section for each round;
 
 ### Environment
 
+- Kind of round: <first | regression after I-n: the failed cases, the cases the review of the fix names, P0>
+- Time budget, and time taken:
 - Version of each end, and whether generated output matches the contract source:
-- Environment and accounts used: <which account for which cases>
+- Environment and accounts used: <which account for which cases; who confirmed the environment was free>
 - Noise handled: <known errors ignored, popups closed, and so on>
 - How paths and states were reached: <the manifest's means, runtime inspection, or temporary changes T-n>
 - Fallback used: <none | which means was unavailable and why; what the fallback checked and each result; what was therefore not verified. The cases it left out are under "Cases not executed here">
@@ -41,16 +43,28 @@ One row per executed case. Evidence files go in `evidence/`.
 
 | Case ID | Execution | Result | Evidence |
 |---|---|---|---|
-| | automatic / semi-automatic / manual | passed / failed / cannot execute | <command output, log excerpt, file in evidence/> |
+| | automatic / semi-automatic / manual | passed / failed / cannot execute | <the value read or the log excerpt, in words; a file in evidence/ only where words cannot carry it; "injected" when judged by injection> |
 
 ### Ledger entries from this round
 
-Details are in `ledger.md`; do not repeat them here.
+Each ID has a short row in `ledger.md`.
 
 - Defects raised: <I-n, ...>
 - Re-verified and closed: <I-n, ...>
 - Relied on: <W-n, local: name>
 - Questions raised: <Q-n, ...>
+
+### Details
+
+Under each ID, what its ledger row leaves out: evidence, reasoning, steps to reproduce. Omit an ID whose row says everything.
+
+### Findings to merge
+
+Only when the entry session said this stage runs in parallel with another. Findings are then listed here with temporary IDs `NEW-n` and not written to `ledger.md`; the entry session moves them into the ledger and replaces the IDs.
+
+| Temporary ID | Kind and severity | Finding | Anchor | Owner |
+|---|---|---|---|---|
+| | | | | |
 
 ### Cases not executed here
 

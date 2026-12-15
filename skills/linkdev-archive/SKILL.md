@@ -13,7 +13,8 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/change-lay
    - every gate of the change's path before G11 is ticked (G1 through G10 on the full path; G2, G5, G8 and G10 on the light path), each unmet condition covered by a waiver or deferral named on the gate line;
    - the latest round of `review-code.md` and of `qa-report.md` has verdict `pass` (on the light path: of `acceptance.md`);
    - no question is waiting for the owner, no blocking or high issue is open, and every temporary change is removed;
-   - every issue marked fixed was closed by a re-verification, not by the fixer.
+   - every issue marked fixed was closed by a re-verification, not by the fixer;
+   - no finding with a temporary ID `NEW-n` is left in a report.
    If anything is not met, tell the owner what is missing and stop.
 2. **Confirm delivery.** Go through the tasks tagged `[G11]` with the owner:
    - what is committed in each repository and what is not yet;
@@ -26,7 +27,9 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/change-lay
    - `openspec` engine: use its own archive skill or command.
    - `plain`: merge the content of `specs/` into `specs/` under `spec.root`, then move the change directory to `archive/<date>-<change-name>/` under `spec.root`.
 7. **Check contract documents.** The contract source itself is the final authority on the contract. If the project also keeps protocol or config documentation, confirm it was updated with this change; tell the owner about anything that was not.
-8. **Update the manifest.** Whatever this change had to find out for itself belongs in the manifest for the next one: a GM command, a way to reset state, a runtime verification script, a capability this machine lacks, a closed gap. Update `linkdev.yaml` or `linkdev.local.yaml` and tell the owner what changed.
+8. **Update the manifest and the rule files.** Whatever this change had to find out for itself belongs in the manifest for the next one: a GM command, a way to reset state, a runtime verification script, a capability this machine lacks, a closed gap, a constraint that had to be repeated in briefs (`constraints`). Update `linkdev.yaml` or `linkdev.local.yaml` and tell the owner what changed. Then:
+   - go through the decisions of this change: each convention the owner set for later changes too must be in a rule file ("Conventions the owner sets" in `../linkdev/references/procedures.md`). List for the owner the ones that are not, with the wording to add;
+   - if the ledger shows the same kind of temporary change (`T-n`) more than once, propose making it a standing debug means of the project and registering it in the manifest, or record it under `gaps` with the owner's answer.
 9. **Record process problems.** Collect, as a few suggestions, the places where the workflow itself worked poorly in this change and give them to the owner to feed back into the workflow. Do not edit the installed skill copies: `linkdev update` overwrites them.
 
 ## Do not

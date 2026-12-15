@@ -29,6 +29,20 @@ Fallback used: <none | which means was unavailable and why, on which date; what 
 
 <what was not verified, and the ledger entry that covers it: W-n, local: name, or an open Q-n>
 
+## Owner walkthrough
+
+Shown to the owner after integration and before code review, so that what they would change is changed before it is reviewed and tested. Write "not applicable" for what the change does not have.
+
+| Shown | Content |
+|---|---|
+| The feature running | <a screenshot of every new or changed screen, and what each shows> |
+| Structure of what was authored | <the tree of each new screen or other authored asset, as the end's tools show it> |
+| Config | <for each row added or changed: the source table and the row IDs> |
+| Existing files changed | <per end; new files as a count> |
+
+- Looked at by, date:
+- Asked to change: <D-n, ..., or nothing>
+
 ## Problems found
 
 Recorded as issues in `ledger.md`: <I-n, ...>

@@ -40,7 +40,7 @@ A fallback proves only what it actually checked. A verification task, case or ch
 
 To reach a state or trigger a path during self-test, integration, QA or acceptance, prefer in this order:
 
-1. The project's own means in the manifest: `state_setup`, `gm_commands`, `state_reset`, `fault_injection`.
+1. The project's own means in the manifest: `state_setup`, `gm_commands`, `state_reset`, `time_control`, `fault_injection`.
 2. Reading and writing state and dispatching events in the running program through `integration.runtime_inspection`. No source file changes.
 3. A temporary code change, only when 1 and 2 cannot do it. Put a comment containing `LINKDEV-TEMP` on every changed line, record it as `T-n` with the files, and remove it before code review (before acceptance on the light path). One still present then is a blocking issue.
 
@@ -52,9 +52,11 @@ Scripts for runtime verification that will be useful again go into `tools/` in t
 |---|---|---|---|
 | Proposal review finds issues | The proposal author (entry session) | A fresh context other than the fixer | The issues raised, and every document the fix touched |
 | Code review finds issues | The implementing session | A fresh context other than the fixer | The issues raised, and the diff of the fix |
-| QA finds a defect | The implementing session | First a review of the fix diff, then QA regression | Fix diff; failed cases plus all P0 |
-| Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; failed checks plus all P0 |
+| QA finds a defect | The implementing session | First a review of the fix diff, then QA regression | Fix diff; the failed cases, the cases the review of the fix names, and all P0 |
+| Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; the failed checks, the checks the fix touched, and all P0 |
 | The contract is amended after G5 | The entry session | A fresh context | The amended parts and everything that consumes them |
+
+Keep these rounds narrow. The brief names the issue IDs and the files of the fix, and the round reads those, not the whole change. Cases a review only suggests rerunning are not run unless the owner asks.
 
 The fixer marks an issue `fixed` and writes itself under "Fixed by", in the same words it would put in the `by` field of a report header. Only the re-verification marks it `closed`, naming its report file and round under "Closed by". If a reviewing session fixed something itself, it too writes itself under "Fixed by", records that as a decision of type deviation, and another context re-verifies it. `linkdev check` compares "Fixed by" with the `by` of the report named under "Closed by" and reports an issue that was fixed and re-verified by the same one.
 
@@ -62,7 +64,7 @@ The fixer marks an issue `fixed` and writes itself under "Fixed by", in the same
 
 After G5 the contract changes only through a decision of the owner. For an amendment that keeps the scope (no message or end added or removed):
 
-1. Record the owner's decision as `D-n`, type `amendment`, with the wording it replaces. That entry is the owner's confirmation; G5 stays ticked.
+1. Record the owner's decision as `D-n`, type `amendment`, with the wording it replaces. Search the documents for the names of the messages, fields, error codes and config fields it touches, and list every place found under "Affects". That entry is the owner's confirmation; G5 stays ticked.
 2. Update the contract.
 3. Have a fresh context review only the amended parts and what consumes them. On the full path it appends an amendment round to `review-spec.md`; on the light path the amendment is checked at acceptance.
 4. Update only the places in the other documents that state the replaced behavior; elsewhere, reference `D-n`. Untick tasks that must be redone; add tasks if needed.
@@ -70,3 +72,21 @@ After G5 the contract changes only through a decision of the owner. For an amend
 6. Regenerate anything generated from the contract source.
 
 An amendment that changes the scope, or that the owner wants to look at as a whole, unticks G5 and goes through review and confirmation again. On the light path, an amendment that breaks the conditions for the light path switches the change to the full path.
+
+## Keeping a round short
+
+For QA, acceptance, and their regression rounds.
+
+- **Budget.** Before executing, write down how long the round should take: `qa.round_budget` in the manifest, or the round's own estimate when that is `none`. When the round passes it, write what is done and what is left into the report and tell the entry session before going on.
+- **No waiting on real time.** Do not wait out a timer, a cooldown or a day change. Shorten it with `integration.time_control`. If the manifest has no means for it, stop and tell the entry session before waiting.
+- **A free environment.** Before operating programs other people may be using, ask once whether they are free for the length of the round.
+- **Injected results.** When a fix changed only what is displayed or where a text comes from, and the review of the fix confirms that, the affected cases may be judged by injecting the response or the state rather than building real state again. Say so in the result row.
+- **Evidence in words.** A value read from the running program or a log is the evidence; write it into the result row. Save a screenshot only where words cannot carry what it shows.
+
+## Conventions the owner sets
+
+A review enforces only what is in a rule file. When a decision of the owner states a rule that later changes must follow too (how something is named or structured, where something is put), the entry session proposes, with the decision, the wording and the file to write it into: the end's rule file, or `AGENTS.md` in the workspace when the end's rule files are not the AI's to change. It writes it once the owner agrees and names the file under "Affects".
+
+## Work done ahead of a gate
+
+When a gate's work was done before the gates in front of it were ticked (the owner imported config before confirming the proposal, for example), record it as a decision of type deviation. The gate's checks are not skipped: when the change reaches that gate, check what was done early against the documents as they stand then, and redo what no longer matches.

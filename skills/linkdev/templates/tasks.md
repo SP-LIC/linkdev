@@ -36,6 +36,7 @@ Each section heading carries the gate it belongs to. A gate is met when every ta
 - [ ] 4.3 Error paths: every error code in the contract
 - [ ] 4.4 Request failure, timeout, repeated request, reconnect
 - [ ] 4.5 Fill in `integration.md`
+- [ ] 4.6 [manual] Owner walkthrough: show the owner what `integration.md` lists under "Owner walkthrough"; record what they ask to change as decisions and make the changes
 
 ## 5. Delivery [G11]
 
