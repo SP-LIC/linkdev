@@ -49,14 +49,14 @@ Each change has one `ledger.md`, the single place for what would otherwise be sc
 - Only one session at a time writes `ledger.md` and `gates.md`. When the entry session runs stages side by side, it says so in each brief. Such a stage leaves both files alone: it lists its findings in its own output under "Findings to merge" with temporary IDs `NEW-n`, and names the issues it confirmed fixed. When the stages end, the entry session moves the findings into the ledger, replaces the temporary IDs, and rewrites the "Now" block.
 - Before stopping, every session rewrites the "Now" block: current stage, what was just done, what is next and who does it. That block plus the ledger must be enough for a session with no history to continue.
 
-A stage that must be independent needs a **fresh context**, one that has not seen the producing conversation:
+A stage that must be independent needs a **fresh context**. That is a set of conditions on the result, not a way of starting it:
 
-| Stage | Acceptable context |
-|---|---|
-| Full proposal review, full code review, QA round 1, acceptance round 1 | A new session |
-| Intake, test cases and their updates, amendment reviews, re-verification rounds, review of a fix | A new session or a sub-agent |
+- It has not seen the conversation that produced the work and is not a fork of that session.
+- Its brief holds file paths, the stage skill, the scope of the round and whether it runs beside another stage, and nothing about what the work contains or what the result should be. The stage copies the brief it received into its report, word for word.
+- The report header records who ran the stage. When independence could not be achieved, proceed and set `independent: false`.
+- Whoever fixed an issue does not re-verify it.
 
-How fresh stages are started with the tool in use is recorded under `fresh_context` in `linkdev.local.yaml`; follow it. A stage that needs a new session checks before it starts that it is running in the kind of context `fresh_context` asks for; if it is not, it reports that to the entry session and stops. Where it allows a sub-agent in place of a new session, the same conditions apply: the sub-agent is not a fork of the producing session, and its brief contains file paths and the stage skill, not a description of the work or of the expected result. Record who ran the stage in the report header. When independence could not be achieved, proceed and set `independent: false`.
+How a fresh stage is started is the entry session's choice: a new session or a sub-agent, one stage at a time or several side by side, on which model. It chooses by what the tool in use can do, how long the stage will run and whether the owner wants to watch it. It does not ask the owner, and no choice is a deviation. `fresh_context` in `linkdev.local.yaml` records one fact, whether the AI tool on this machine can start a fresh context itself; where it cannot, the entry session asks the owner to open a session for the stage.
 
 ## Waivers and deferrals
 

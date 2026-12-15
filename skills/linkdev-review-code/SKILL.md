@@ -15,9 +15,9 @@ Read `../linkdev/references/principles.md` first and load the manifest. Report t
 |---|---|---|
 | Full | First review, after G8 | Everything below |
 | Re-verification | After the implementer fixed review issues | The issues marked fixed, and the diff of the fixes |
-| Review of a fix | After a QA defect was fixed | The diff of the fix, and whether it follows the contract and the end's rules. Name the cases the fix touches: the regression runs those, the failed cases and P0 |
+| Review of a fix | After a QA defect was fixed | The diff of the fix, and whether it follows the contract and the end's rules. Set the regression scope as "Fixing and re-verifying" in `../linkdev/references/procedures.md` says: the row the fix falls in, and the cases it touches, including the P0 cases that pass through the changed code |
 
-A full round needs a new session; the other two may use a sub-agent. See "Sessions" in `principles.md`.
+Every kind needs a fresh context; see "Sessions" in `principles.md`.
 
 ## Input
 

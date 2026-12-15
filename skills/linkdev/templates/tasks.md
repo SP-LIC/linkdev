@@ -43,4 +43,4 @@ Each section heading carries the gate it belongs to. A gate is met when every ta
 - [ ] 5.1 Remove temporary files and every temporary change (`T-n` in the ledger)
 - [ ] 5.2 Commit in each repository, when the owner asks: <repository: what goes into the commit>
 - [ ] 5.3 Ship what the code depends on outside the repositories: <config data, remote config, published resources, or none>
-- [ ] 5.4 Convert automatable P0 cases to the project's automation format (when the manifest registers one)
+- [ ] 5.4 Convert automatable P0 cases to the project's automation format (when the manifest registers one; under `[G8]` instead when `qa.automation` says they are replayed before QA)

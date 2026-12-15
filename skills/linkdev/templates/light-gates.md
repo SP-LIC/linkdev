@@ -9,7 +9,7 @@ Rewritten by every session before it stops. Keep it to these four lines.
 - Stage: <current gate and stage>
 - Just done: <what the last session finished>
 - Next: <the next action>
-- Who acts: <owner | entry session | fresh session for acceptance>
+- Who acts: <owner | entry session | fresh context for acceptance>
 
 Open questions for the owner are at the top of `ledger.md`.
 

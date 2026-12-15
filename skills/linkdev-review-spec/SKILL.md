@@ -17,7 +17,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Report t
 | Re-verification | After the author fixed issues | The issues marked fixed, and every document the fixes touched |
 | Amendment `D-n` | The contract changed after G5 | The amended parts of the contract and everything that consumes them: specs, design sections, tasks, cases |
 
-A full round needs a new session; the other two may use a sub-agent. See "Sessions" in `principles.md`. Set `independent` and `by` in the header accordingly.
+Every kind needs a fresh context; see "Sessions" in `principles.md`. Set `independent` and `by` in the header accordingly.
 
 ## Input
 

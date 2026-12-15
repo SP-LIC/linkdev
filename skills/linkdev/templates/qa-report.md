@@ -17,7 +17,8 @@ The header describes the latest round. Add a new "Round" section for each round;
 
 ### Environment
 
-- Kind of round: <first | regression after I-n: the failed cases, the cases the review of the fix names, P0>
+- Kind of round: <first | regression after I-n: the scope the review of the fix set, and whether every P0 case ran | every P0 case after the last fix>
+- Brief received: <the brief this stage was started with, word for word>
 - Time budget, and time taken:
 - Version of each end, and whether generated output matches the contract source:
 - Environment and accounts used: <which account for which cases; who confirmed the environment was free>

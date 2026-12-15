@@ -13,7 +13,7 @@ Read `../linkdev/references/principles.md` first and load the manifest. Read "Ke
 
 ## Preconditions
 
-G9 is ticked. Round 1 needs a new session; regression rounds may use a sub-agent. See "Sessions" in `principles.md`.
+G9 is ticked, and this context meets the conditions for a fresh context in "Sessions" of `principles.md`.
 
 ## Input
 
@@ -46,7 +46,7 @@ G9 is ticked. Round 1 needs a new session; regression rounds may use a sub-agent
 
 ## Regression
 
-After defects are fixed and the fix diff was reviewed, add a new round. Its scope is fixed: every case that failed, the cases the review of the fix names as touched, and every P0 case in scope. Cases a review only suggests rerunning are not run unless the owner asks. A regression round reads the defects, the fix diff and those cases, not the whole change, and follows "Keeping a round short" like any round. Close in the ledger each defect the round confirms fixed, naming this report and round.
+After defects are fixed and the fix diff was reviewed, add a new round. Its scope is the one the review of the fix set by "Regression scope" in `../linkdev/references/procedures.md`: the failed cases, the cases the review names, and the P0 cases its row calls for. Cases a review only suggests rerunning are not run unless the owner asks. When an earlier round ran less than every P0 case, the entry session asks for all of them once after the last fix, in the last regression round or in a round of its own; a round that fails unticks G10. A regression round reads the defects, the fix diff and those cases, not the whole change, and follows "Keeping a round short" like any round. Close in the ledger each defect the round confirms fixed, naming this report and round.
 
 ## Do not
 

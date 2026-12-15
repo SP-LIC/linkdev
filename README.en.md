@@ -40,9 +40,9 @@ You:  Q-1: once per day. Q-2: use the existing reward table. Confirmed.
 
 AI:   Contract rolled out, code generated for both ends, both ends implemented,
       integration run including the error paths.
-      Please open a fresh session for acceptance.
+      I am starting a fresh context for acceptance.
 
-      (a fresh session reviews the code, runs the checklist, writes acceptance.md)
+      (a fresh context reviews the code, runs the checklist, writes acceptance.md)
 
 You:  Archive it.
 ```
@@ -72,11 +72,11 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 
 **The contract is the hub.** The agreement between ends (protocol, error codes, sequencing, config structure) is written in `contract.md` in the change directory and settled before any end's code. What a config field means is settled by a real sample value from the owner, and claims about existing code carry the code location they were read from.
 
-**Two paths, sized to the change.** A small change (a few fields or up to three messages, no new config table, nothing risky or uncertain) takes the light path: five gates and one fresh session. Everything else takes the full path of eleven gates. Both keep the same three things: the contract is confirmed before code changes, acceptance is done by a context that did not write the code, and progress lives in files.
+**Two paths, sized to the change.** A small change (a few fields or up to three messages, no new config table, nothing risky or uncertain) takes the light path: five gates and one fresh context. Everything else takes the full path of eleven gates. Both keep the same three things: the contract is confirmed before code changes, acceptance is done by a context that did not write the code, and progress lives in files.
 
 **One ledger per change.** Questions for the owner, decisions, waivers and deferrals, issues and temporary changes are recorded once, in `ledger.md`; every other document refers to them by ID. A row is a sentence or two, the conclusion and where it applies; the detail stays in the report that raised it. A decision is made once and cited afterwards; a gap is not raised again at every gate.
 
-**Clear sessions.** Only the session the owner talks to starts a stage. Reviews and QA run in a fresh context, never fix what they review, and never start another stage.
+**Clear sessions.** Only the session the owner talks to starts a stage. Reviews and QA run in a fresh context, never fix what they review, and never start another stage. How a fresh context is started, a new session or a sub-agent, is the choice of the session the owner talks to.
 
 **The environment is not fixed.** On the same project one person works on Windows, another on Linux or inside a virtual machine. Commands that depend on a particular environment state their condition in the manifest; the AI runs them where it is when the condition holds, in another environment it can operate when it does not, and hands them to a person only when neither works. Nothing assumes how many machines there are. What a machine lacks is recorded once in its `linkdev.local.yaml`.
 
@@ -95,7 +95,7 @@ The last two live in the project's workspace and are produced by onboarding. Swi
 | G2 | Proposal: contract and acceptance checklist in one document, plus tasks | `linkdev-propose` | `proposal.md`, `tasks.md` |
 | G5 | Owner confirms the proposal | — | |
 | G8 | Contract rollout, implementation, integration, owner walkthrough | `linkdev-apply` | Code |
-| G10 | Acceptance: code review and the checklist, in one fresh session | `linkdev-accept` | `acceptance.md` |
+| G10 | Acceptance: code review and the checklist, in one fresh context | `linkdev-accept` | `acceptance.md` |
 | G11 | Owner approves archiving | `linkdev-archive` | Archive |
 
 The conditions for taking it, and how to switch to the full path when a change outgrows it, are in `skills/linkdev/references/light-path.md`. The price of the light path is that an error in the proposal is found at acceptance rather than before coding, so a change with anything uncertain about config meaning or existing behavior takes the full path.

@@ -1,6 +1,6 @@
 ---
 name: linkdev-accept
-description: Acceptance on the linkdev light path - in one fresh session, review the code of a small cross-end change against its contract and each end's rules, then run the acceptance checklist from the proposal, record evidence and issues, and produce acceptance.md. Use after implementation and integration of a change whose gates.md says "Path: light"; also to re-verify after the issues it raised are fixed.
+description: Acceptance on the linkdev light path - in one fresh context, review the code of a small cross-end change against its contract and each end's rules, then run the acceptance checklist from the proposal, record evidence and issues, and produce acceptance.md. Use after implementation and integration of a change whose gates.md says "Path: light"; also to re-verify after the issues it raised are fixed.
 ---
 
 # Acceptance (light path, gate G10)
@@ -12,7 +12,7 @@ Read `../linkdev/references/principles.md` and `../linkdev/references/light-path
 ## Preconditions
 
 - `gates.md` says `Path: light` and G8 is ticked. On the full path use `linkdev-review-code` and `linkdev-qa` instead.
-- This is a new session that did not write the proposal or the code. Re-verification after fixes may use a sub-agent. See "Sessions" in `principles.md`.
+- This context did not write the proposal or the code, and a re-verification is not run by the fixer. See "Sessions" in `principles.md`.
 
 ## Input
 
@@ -51,6 +51,6 @@ Counted over what is not covered by a waiver, a deferral or a `local:` entry:
 
 1. Search the ledger before raising anything; cite what is already there.
 2. Do Part 1, then Part 2. Record each issue in the ledger with severity, anchor and owner end. A failed P0 check is of blocking severity.
-3. In a re-verification round, check only the issues marked fixed and the diff of the fixes, rerun the checks that failed, the checks the fix touched and all P0 checks, and close in the ledger what is confirmed, naming this report and round.
+3. In a re-verification round, check only the issues marked fixed and the diff of the fixes, set the regression scope from that diff as "Fixing and re-verifying" in `../linkdev/references/procedures.md` says, rerun the checks it calls for, and close in the ledger what is confirmed, naming this report and round.
 4. Derive the verdict, add the round to `acceptance.md`, and update its header. If `roles.publish` is registered, also publish it.
 5. On `pass`, tick G10, naming the waivers and deferrals it relies on. Update the "Now" block of `gates.md` and stop. Issues are fixed by the implementing session, not here and not by a session started from here.

@@ -136,7 +136,8 @@ integration:
 
 # -- QA ---------------------------------------------------------------------
 qa:
-  automation: none           # the project's own test automation and how to run it
+  automation: none           # the project's own test automation and how to run it; say whether a change's P0 cases
+                             # are replayed through it unattended before QA (then every regression runs them all)
   case_format: none          # format of automated cases; cases are converted to it on demand, not kept twice
   noise:                     # known interference to ignore or clear before running tests
     known_errors: none       # list of errors known to be ignorable

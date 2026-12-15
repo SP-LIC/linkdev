@@ -18,7 +18,9 @@ The header describes the latest round. Add a new "Round" section for each round;
 ### Scope
 
 - Kind of round: <full | re-verification | amendment D-n | review of a fix for I-n>
+- Brief received: <the brief this stage was started with, word for word>
 - Reviewed: <files, or the range of the code diff>
+- Regression scope (review of a fix only): <what the fix touches, the row of "Regression scope" it falls in, and the cases to run>
 - Checked against: <specs, contract, each end's rule files>
 - Fallback used: <none | which verification means was unavailable and why; what the fallback checked and each result; what was therefore not verified>
 - Not covered, and why:

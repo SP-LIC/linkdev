@@ -2,6 +2,7 @@
 
 - Basis: <specs, contract, requirement document>
 - Written by, date:
+- Brief received: <the brief this stage was started with, word for word>
 
 Cases are kept in one format only: the tables below. When the change covers more than one module, keep this file as the index (plan, coverage, missing information) and put the cases in `testcases/<module>.md`, one file per module, so an update touches one small file.
 
@@ -12,6 +13,7 @@ Cases are kept in one format only: the tables below. When the change covers more
 | <e.g. editor with local servers> | <count or ID range> | <accounts, state, tools> |
 | <e.g. real device> | | |
 
+- P0 walk: <the order in which one account runs every P0 case, and how long it takes>
 - Fresh accounts or one-time state needed: <how many, and which cases consume them>
 - How state is reset between runs: <the manifest's means, or none>
 - Cases that need fault injection the project does not have: <IDs, and the waiver or environment they move to>

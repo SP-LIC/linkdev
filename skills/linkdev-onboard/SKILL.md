@@ -79,7 +79,7 @@ Run this for a new team member, a new machine, or whenever `linkdev.local.yaml` 
 3. Write `paths` in `linkdev.local.yaml` and confirm each path is reachable. Make sure the workspace's `.gitignore` lists `linkdev.local.yaml`.
 4. Probe every `needs` in the manifest on this machine, including whether the `linkdev` command itself can be run here. For each one not satisfied, tell the owner what is missing and how to install it, get their decision, and record it under `unavailable`. Later stages follow these entries and do not ask again.
 5. Ask whether any constraint holds on this machine only, and record it under `constraints`.
-6. Record under `fresh_context` how stages that need a fresh context are started with the AI tool used on this machine: the owner opens a new session, the entry session can start one, or only sub-agents are available. Ask the owner if it is not obvious.
+6. Record under `fresh_context` whether the AI tool used on this machine can start a fresh context, a separate session or a sub-agent, by itself: `self`, or `owner` when it cannot and the owner has to open a session. Look at what the tool offers; ask the owner only if that does not settle it.
 
 ## Updating the manifest
 

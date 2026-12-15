@@ -52,11 +52,21 @@ Scripts for runtime verification that will be useful again go into `tools/` in t
 |---|---|---|---|
 | Proposal review finds issues | The proposal author (entry session) | A fresh context other than the fixer | The issues raised, and every document the fix touched |
 | Code review finds issues | The implementing session | A fresh context other than the fixer | The issues raised, and the diff of the fix |
-| QA finds a defect | The implementing session | First a review of the fix diff, then QA regression | Fix diff; the failed cases, the cases the review of the fix names, and all P0 |
-| Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; the failed checks, the checks the fix touched, and all P0 |
+| QA finds a defect | The implementing session | First a review of the fix diff, then QA regression | Fix diff; then the regression scope below, set by the review of the fix |
+| Acceptance (light path) finds issues | The implementing session | A fresh context other than the fixer | Fix diff; then the regression scope below, set by that context once it has read the diff |
 | The contract is amended after G5 | The entry session | A fresh context | The amended parts and everything that consumes them |
 
 Keep these rounds narrow. The brief names the issue IDs and the files of the fix, and the round reads those, not the whole change. Cases a review only suggests rerunning are not run unless the owner asks.
+
+**Regression scope.** How much is run again depends on what the fix touches, not on how it is described. Whoever reviews the fix diff puts the fix in the last row of the table that applies and names the cases in the report; when unsure between two rows, the later one. The owner may widen the scope.
+
+| The fix touches | The regression runs |
+|---|---|
+| Only what is shown, where a text comes from, or an asset: no request, no handling of a response, no stored data | The failed cases and the cases it touches, which may be judged by injection (see "Keeping a round short"), and the main flow once |
+| The logic of one end | The failed cases, the cases it touches, and the P0 cases that pass through the changed code |
+| The contract, data a server stores, or sequencing between ends | The failed cases, the cases it touches, and every P0 case |
+
+A change whose regression ever ran less than every P0 case runs them all once after its last fix and before G11, unless the owner waives that. Where `qa.automation` in the manifest says P0 cases are replayed unattended, every row runs all of them.
 
 The fixer marks an issue `fixed` and writes itself under "Fixed by", in the same words it would put in the `by` field of a report header. Only the re-verification marks it `closed`, naming its report file and round under "Closed by". If a reviewing session fixed something itself, it too writes itself under "Fixed by", records that as a decision of type deviation, and another context re-verifies it. `linkdev check` compares "Fixed by" with the `by` of the report named under "Closed by" and reports an issue that was fixed and re-verified by the same one.
 

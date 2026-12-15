@@ -17,7 +17,8 @@ Light path: code review and the acceptance checklist in one pass. The header des
 
 ### Scope
 
-- Kind of round: <full | re-verification of I-n>
+- Kind of round: <full | re-verification of I-n: what the fix touches, the checks rerun, and whether every P0 check ran>
+- Brief received: <the brief this stage was started with, word for word>
 - Time budget, and time taken:
 - Code reviewed: <the diff of each end and of the contract source>
 - Environment and accounts used:

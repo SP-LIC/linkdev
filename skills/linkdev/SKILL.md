@@ -28,7 +28,7 @@ The workflow writes documents only in the workspace. Code is changed in each end
 
 A change follows one of two paths, chosen when it starts and written on the `Path:` line of its `gates.md`:
 
-- **Light path**: five gates, one fresh session. For a small change: a few fields or up to three messages, no new config table, at most two ends, nothing risky, nothing uncertain. Read `references/light-path.md`.
+- **Light path**: five gates, one fresh context. For a small change: a few fields or up to three messages, no new config table, at most two ends, nothing risky, nothing uncertain. Read `references/light-path.md`.
 - **Full path**: the eleven gates below. For everything else, and whenever in doubt.
 
 When a change starts, choose by the conditions in `references/light-path.md`, tell the owner which path and why, and proceed unless they object. The owner may choose either path at any time.
@@ -61,17 +61,17 @@ When a change starts, choose by the conditions in `references/light-path.md`, te
 | G10 | QA | `linkdev-qa` | `qa-report.md` | Fresh |
 | G11 | **Owner approves archiving** | `linkdev-archive` | Archive | Entry session |
 
-"Fresh" means a context that did not produce the work under review; which kind is acceptable for which stage is in "Sessions" in `references/principles.md`.
+"Fresh" means a context that did not produce the work under review; the conditions it must meet are in "Sessions" in `references/principles.md`.
 
-The light path has gates G2, G5, G8, G10 and G11; its G10 is `linkdev-accept`, one fresh session that reviews the code and runs the acceptance checklist.
+The light path has gates G2, G5, G8, G10 and G11; its G10 is `linkdev-accept`, one fresh context that reviews the code and runs the acceptance checklist.
 
 ## Who runs what
 
 This session, the one the owner talks to, is the entry session. It alone starts stages:
 
 - It runs the entry-session stages itself.
-- For a fresh stage it does what `fresh_context` in `linkdev.local.yaml` says: it tells the owner to start a new session for that stage, or starts one stage session or sub-agent itself. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
-- A brief names the change, the stage skill and the files. It does not repeat the manifest's `constraints`: every stage reads them. When stages run side by side, each brief says so, and this session merges their findings into the ledger when they end; see "Sessions" in `references/principles.md`.
+- For a fresh stage it starts a session or a sub-agent itself, in the way it judges best; only where `fresh_context` in `linkdev.local.yaml` says the tool cannot, it asks the owner to open a session. It waits for that stage to finish, reads the stage's output from the files, and reports to the owner.
+- A brief names the change, the stage skill, the files and the scope of the round, and says nothing about what the work contains or what the result should be. It does not repeat the manifest's `constraints`: every stage reads them. When stages run side by side, each brief says so, and this session merges their findings into the ledger when they end; see "Sessions" in `references/principles.md`.
 - A stage session never starts another one. If a review finds issues, they come back here to be fixed; if QA finds a defect, the fix is made here and re-verified as "Fixing and re-verifying" in `references/procedures.md` says.
 - Questions a stage raised are in the ledger. Put them to the owner together, and record each answer as a decision.
 - When reporting a stage's verdict to the owner, never give the verdict alone. Read the report header and say with it: every entry under `waived`, with what that entry leaves unchecked and who will do it when; whether `independent` is `false`; and whether a fallback verification means was used and what it left unverified. A `pass` reached over waivers and deferrals is reported as exactly that.

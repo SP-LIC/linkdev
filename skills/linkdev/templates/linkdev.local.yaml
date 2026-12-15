@@ -24,9 +24,11 @@ unavailable: []
 # that must not be restarted from a script here). Project-wide ones go into linkdev.yaml.
 constraints: []
 
-# How a stage that needs a fresh context is started with the AI tool used here:
-#   owner-session   the owner opens a new session for the stage (the default)
-#   entry-session   the entry session can start a separate session and wait for it
-#   sub-agent       only sub-agents are available; they stand in for new sessions,
-#                   under the conditions in the principles
-fresh_context: owner-session
+# Whether the AI tool used here can start a fresh context, a separate session or a
+# sub-agent, by itself. A fact about the tool, not a rule: how a stage is started is
+# the entry session's choice.
+#   self    it can (the default)
+#   owner   it cannot; the owner opens a new session when the entry session asks
+# A file written for an earlier version may say entry-session or sub-agent (read as
+# self) or owner-session (read as owner).
+fresh_context: self
